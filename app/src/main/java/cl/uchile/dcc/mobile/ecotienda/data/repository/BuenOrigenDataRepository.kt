@@ -21,6 +21,10 @@ object PreferencesKeys {
     val IS_LOGGED_IN = booleanPreferencesKey("IsLoggedIn")
     val IS_GUEST = booleanPreferencesKey("IsGuest")
     val USER_EMAIL = stringPreferencesKey("UserEmail")
+
+    // Claves de acceso
+    val ACCESS_TOKEN = stringPreferencesKey("AccessToken")
+    val CUSTOMER_ID = stringPreferencesKey("CustomerId")
 }
 
 class BuenOrigenDataRepository(
@@ -82,7 +86,13 @@ class BuenOrigenDataRepository(
         .map { preferences -> preferences[PreferencesKeys.USER_EMAIL] }
 
     // Guardamos el estado de la sesión al iniciar sesión o continuar como invitado
-    suspend fun saveSession(isLoggedIn: Boolean, isGuest: Boolean, email: String?, name: String) {
+    suspend fun saveSession(isLoggedIn: Boolean,
+                            isGuest: Boolean,
+                            email: String?,
+                            name: String,
+                            accessToken: String? = null,
+                            customerId: Long? = null
+    ) {
         config.edit { preferences ->
             preferences[PreferencesKeys.IS_LOGGED_IN] = isLoggedIn
             preferences[PreferencesKeys.IS_GUEST] = isGuest
@@ -92,6 +102,12 @@ class BuenOrigenDataRepository(
                 preferences.remove(PreferencesKeys.USER_EMAIL)
             }
             preferences[PreferencesKeys.USERNAME] = name
+            if (accessToken != null) {
+                preferences[PreferencesKeys.ACCESS_TOKEN] = accessToken
+            }
+            if (customerId != null) {
+                preferences[PreferencesKeys.CUSTOMER_ID] = customerId.toString()
+            }
         }
     }
 
@@ -102,6 +118,8 @@ class BuenOrigenDataRepository(
             preferences[PreferencesKeys.IS_GUEST] = false
             preferences.remove(PreferencesKeys.USER_EMAIL)
             preferences[PreferencesKeys.USERNAME] = "Invitado"
+            preferences.remove(PreferencesKeys.ACCESS_TOKEN)
+            preferences.remove(PreferencesKeys.CUSTOMER_ID)
         }
     }
 }

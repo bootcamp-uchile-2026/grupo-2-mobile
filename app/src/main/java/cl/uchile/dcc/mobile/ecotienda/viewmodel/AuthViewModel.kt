@@ -223,29 +223,17 @@ class AuthViewModel(
 
         viewModelScope.launch {
             _state.update { it.copy(login = LoginScreenState.Loading) }
-            delay(1000.milliseconds) // simulación de tiempo de logeo
+            val session = userRepository.loginUser(form.email.trim(), form.password)
 
-//            var user = userRepository.loginUser(form.email, form.password)
-            var user = userRepository.loginUser(form.email.trim(), form.password)
-
-            if (user == null) {
-                // Auto-registrar si no existe (para facilitar login sin pantalla de registro)
-                val newUser = User(
-                    email = form.email,
-                    password = form.password,
-                    name = form.email.substringBefore("@")
-                )
-                if (userRepository.registerUser(newUser)) {
-                    user = userRepository.loginUser(form.email, form.password)
-                }
-            }
-
-            if (user != null) {
+            if (session != null) {
+                val user = session.user
                 configRepo.saveSession(
                     isLoggedIn = true,
                     isGuest = false,
                     email = user.email,
-                    name = user.name
+                    name = user.name,
+                    accessToken = session.accessToken,
+                    customerId = session.customerId,
                 )
                 savedStateHandle["user_email"] = user.email
                 savedStateHandle["is_logged_in"] = true
@@ -264,7 +252,7 @@ class AuthViewModel(
                 _state.update {
                     it.copy(
                         login = LoginScreenState.Error("Credenciales inválidas"),
-                        form = it.form.copy(passwordError = "Error al autenticar o registrar usuario")
+                        form = it.form.copy(passwordError = "Error al ingresar a la aplicación o registrar usuario")
                     )
                 }
             }
