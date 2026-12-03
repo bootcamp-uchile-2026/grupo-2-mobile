@@ -366,8 +366,10 @@ object ChileCommunes {
     // Se usa para filtrar las coindiciendias con las comunas mientras el usuario escribe
     fun suggestions(query: String, limit: Int = 12): List<String> {
         val needle = normalize(query)
-        if (needle.isEmpty()) return emptyList()
-        return names.filter { normalize(it).contains(needle) }.take(limit)
+        if (needle.length < 4) return emptyList()
+        val matches = names.filter { normalize(it).contains(needle) }
+        if (matches.size == 1 && normalize(matches.first()) == needle) return emptyList()
+        return matches.take(limit)
     }
 
 

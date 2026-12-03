@@ -63,6 +63,9 @@ import cl.uchile.dcc.mobile.ecotienda.ui.screenstates.HOME_DELIVERY_COST
 import cl.uchile.dcc.mobile.ecotienda.ui.screenstates.ShippingFormState
 import cl.uchile.dcc.mobile.ecotienda.utils.formatAsCurrency
 import coil3.compose.AsyncImage
+import androidx.compose.runtime.LaunchedEffect
+import kotlinx.coroutines.delay
+import kotlin.time.Duration.Companion.milliseconds
 
 private val CheckoutCardShape = RoundedCornerShape(22.dp)
 private val CheckoutFieldShape = RoundedCornerShape(14.dp)
@@ -448,7 +451,6 @@ fun PaymentSelector(
         }
     }
 }
-
 @Composable
 private fun CommuneField(
     value: String,
@@ -456,13 +458,27 @@ private fun CommuneField(
 ) {
     var expanded by remember { mutableStateOf(false) }
     var fieldWidth by remember { mutableStateOf(0) }
-    val suggestions = ChileCommunes.suggestions(value)
+    var debouncedQuery by remember { mutableStateOf("") }
+
+    LaunchedEffect(value) {
+        val typed = value.trim()
+        if (typed.length < 4) {
+            debouncedQuery = ""
+            expanded = false
+            return@LaunchedEffect
+        }
+        delay(400.milliseconds)
+        debouncedQuery = typed
+        expanded = ChileCommunes.suggestions(typed).isNotEmpty()
+    }
+
+    val suggestions = ChileCommunes.suggestions(debouncedQuery)
     Box(modifier = Modifier.fillMaxWidth()) {
         CheckoutField(
             value = value,
             onValueChange = {
                 onValueChange(it)
-                expanded = ChileCommunes.suggestions(it).isNotEmpty()
+                expanded = false
             },
             label = "Comuna",
             trailingIcon = {
