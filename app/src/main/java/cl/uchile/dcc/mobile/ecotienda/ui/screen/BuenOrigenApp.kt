@@ -217,6 +217,7 @@ fun EcoTiendaApp(
             if (!isKeyboardOpen && currentScreen.showBottomBar) {
                 BottomNavigationBar(
                     currentRoute = currentRoute,
+                    cartCount = cartState.itemCount,
                     onNavigateTo = { route ->
                         if (route == ScreenRoutes.HOME.route) {
                             // Limpia la búsqueda y los filtros para restaurar el Home original
@@ -281,6 +282,7 @@ fun EcoTiendaApp(
                         blogViewModel.openArticle(articleId)
                         navController.navigate(ScreenRoutes.ARTICLE.route)
                     },
+                    cartProductIds = cartState.items.map { it.productId }.toSet(),
                 )
             }
             composable(ScreenRoutes.CATALOG.route) {
@@ -355,6 +357,7 @@ fun EcoTiendaApp(
                         onBack = { navController.popBackStack() },
                         onTakePhoto = { navController.navigate(ScreenRoutes.PHOTOCOMP.route) },
                         onOpenCart = { navController.navigate(ScreenRoutes.CART.route) },
+                        alreadyInCart = cartState.quantityOf(product.id) > 0,
                     )
                 }
             }

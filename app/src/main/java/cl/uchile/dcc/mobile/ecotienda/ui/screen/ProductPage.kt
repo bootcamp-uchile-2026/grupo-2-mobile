@@ -65,6 +65,7 @@ fun ProductPage(
     onTakePhoto: () -> Unit,
     modifier: Modifier = Modifier,
     onOpenCart: () -> Unit = {},
+    alreadyInCart: Boolean = false,
 ) {
     val scrollState = rememberScrollState()
     var favorite by remember { mutableStateOf(false) }
@@ -266,8 +267,8 @@ fun ProductPage(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Button(
-                    onClick = { onAddToCart(product, safeQuantity) },
-                    enabled = canBuy,
+                    onClick = { if (!alreadyInCart) onAddToCart(product, safeQuantity) },
+                    enabled = canBuy && !alreadyInCart,
                     modifier = Modifier
                         .weight(1f)
                         .height(52.dp),
@@ -275,9 +276,19 @@ fun ProductPage(
                     colors = ButtonDefaults.buttonColors(
                         containerColor = MaterialTheme.colorScheme.secondary,
                         contentColor = MaterialTheme.colorScheme.onSecondary,
-                    ),
+                        disabledContainerColor = if (alreadyInCart) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.secondary.copy(alpha = 0.4f)
+                        },
+                        disabledContentColor = if (alreadyInCart) {
+                            MaterialTheme.colorScheme.onPrimary
+                        } else {
+                            MaterialTheme.colorScheme.onSecondary.copy(alpha = 0.4f)
+                        },
+                        ),
                 ) {
-                    Text("Añadir al carrito", fontWeight = FontWeight.SemiBold)
+                    Text(if (alreadyInCart) "Agregado al carrito" else "Añadir al carrito", fontWeight = FontWeight.SemiBold)
                 }
                 CircleIconButton(
                     onClick = { favorite = !favorite },

@@ -115,7 +115,8 @@ fun HomeEcoTienda(
     onOpenBlog: () -> Unit = {},
     onOpenArticle: (Int) -> Unit = {},
     authViewModel: AuthViewModel = viewModel(),
-    searchViewModel: SearchViewModel = viewModel()
+    searchViewModel: SearchViewModel = viewModel(),
+    cartProductIds: Set<String> = emptySet(),
 ) {
     val ui by authViewModel.state.collectAsState()
     val searchUiState by searchViewModel.uiState.collectAsState()
@@ -146,7 +147,8 @@ fun HomeEcoTienda(
                 isLoading = searchUiState.isLoading,
                 onClearSearch = { searchViewModel.clearSearch() }, // Borrar resultados o fiiltros para volver a HOME
                 onProductClick = onProductClick,
-                onAgregarClick = onAgregarClick
+                onAgregarClick = onAgregarClick,
+                cartProductIds = cartProductIds,
             )
         } else {
             // Menú de chips horizontales redondeados estilo mockup
@@ -193,7 +195,8 @@ fun HomeEcoTienda(
                         onSeeMoreProductsClick = {
                             selectedTabIndex = 1          // Cambia a la pestaña "Categorías"
                             selectedCategoryName = null   // Muestra las 8 fotos de categorías
-                        }
+                        },
+                        cartProductIds = cartProductIds,
                     )
 
                     1 -> CategoriasTabContent(
@@ -202,7 +205,8 @@ fun HomeEcoTienda(
                         onSelectCategory = { cat -> selectedCategoryName = cat },
                         onBackToCategories = { selectedCategoryName = null },
                         onProductClick = onProductClick,
-                        onAgregarClick = onAgregarClick
+                        onAgregarClick = onAgregarClick,
+                        cartProductIds = cartProductIds,
                     )
 
                     2 -> EmprendedoresTabContent(
@@ -232,7 +236,8 @@ private fun SearchResultsInline(
     isLoading: Boolean,
     onClearSearch: () -> Unit, // Limpieza
     onProductClick: (Product) -> Unit,
-    onAgregarClick: (Product) -> Unit
+    onAgregarClick: (Product) -> Unit,
+    cartProductIds: Set<String> = emptySet(),
 ) {
     val scrollState = rememberScrollState()
 
@@ -307,7 +312,8 @@ private fun SearchResultsInline(
                             product = product,
                             onProductClick = { onProductClick(product) },
                             onAgregarClick = { onAgregarClick(product) },
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f),
+                            inCart = cartProductIds.contains(product.id),
                         )
                     }
                     if (rowProducts.size == 1) {
@@ -328,7 +334,8 @@ private fun CategoriasTabContent(
     onSelectCategory: (String) -> Unit,
     onBackToCategories: () -> Unit,
     onProductClick: (Product) -> Unit,
-    onAgregarClick: (Product) -> Unit
+    onAgregarClick: (Product) -> Unit,
+    cartProductIds: Set<String> = emptySet(),
 ) {
     val scrollState = rememberScrollState()
 
@@ -431,7 +438,8 @@ private fun CategoriasTabContent(
                                     product = product,
                                     onProductClick = { onProductClick(product) },
                                     onAgregarClick = { onAgregarClick(product) },
-                                    modifier = Modifier.weight(1f)
+                                    modifier = Modifier.weight(1f),
+                                    inCart = cartProductIds.contains(product.id),
                                 )
                             }
                             if (rowProducts.size == 1) {
@@ -498,7 +506,8 @@ private fun ParaTiTabContent(
     productos: List<Product>,
     onProductClick: (Product) -> Unit,
     onAgregarClick: (Product) -> Unit,
-    onSeeMoreProductsClick: () -> Unit
+    onSeeMoreProductsClick: () -> Unit,
+    cartProductIds: Set<String> = emptySet(),
 ) {
     val scrollState = rememberScrollState()
 
@@ -716,7 +725,8 @@ private fun ParaTiTabContent(
                             product = product,
                             onProductClick = { onProductClick(product) },
                             onAgregarClick = { onAgregarClick(product) },
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f),
+                            inCart = cartProductIds.contains(product.id)
                         )
                     }
                     if (rowProducts.size == 1) {
@@ -777,7 +787,8 @@ fun ProductCompactCard(
     product: Product,
     onProductClick: () -> Unit,
     onAgregarClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    inCart: Boolean = false
 ) {
     Card(
         modifier = modifier
