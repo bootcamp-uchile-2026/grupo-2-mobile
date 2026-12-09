@@ -3,6 +3,7 @@ package cl.uchile.dcc.mobile.ecotienda.ui.screen
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
@@ -29,7 +30,7 @@ fun LoadingScreen(
     val state by viewModel.state.collectAsState()
     Column(
         modifier = modifier
-            .fillMaxWidth(),
+            .fillMaxSize(),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Image(
@@ -37,8 +38,7 @@ fun LoadingScreen(
             contentDescription = "Logo Buen Origen",
             modifier = Modifier
                 .fillMaxWidth()
-                .height(400.dp)
-                .width(400.dp),
+                .height(400.dp),
             contentScale = ContentScale.Crop
         )
 
@@ -48,12 +48,12 @@ fun LoadingScreen(
             textAlign = TextAlign.Center
         )
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.weight(1f))
 
         LinearProgressIndicator(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(4.dp)
+                .height(4.dp),
         )
     }
 }
