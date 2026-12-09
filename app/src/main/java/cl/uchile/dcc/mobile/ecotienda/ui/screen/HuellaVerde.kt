@@ -65,6 +65,7 @@ fun HuellaVerde(
 
         Spacer(modifier = Modifier.height(24.dp))
 
+        // Galimatías
         Text(
             text = "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Donec sit amet nulla finibus, malesuada neque vitae, mollis elit. Curabitur dapibus.",
             style = MaterialTheme.typography.bodyMedium.copy(
@@ -78,6 +79,7 @@ fun HuellaVerde(
 
         Spacer(modifier = Modifier.height(16.dp))
 
+        // Galimatías
         Text(
             text = "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Donec sit amet nulla finibus, malesuada neque vitae, mollis elit. Curabitur dapibus.",
             style = MaterialTheme.typography.bodyMedium.copy(

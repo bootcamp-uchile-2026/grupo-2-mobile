@@ -38,6 +38,16 @@ object ApiRepository {
         retrofit.create(ProductApiService::class.java)
     }
 
+    // Instancia foto para Productos
+    fun publicFileUrl(path: String): String {
+        if (path.isNullOrBlank()) return ""
+        return BASE_URL + path.removePrefix("/")
+    }
+
+    val fileApiService: FileApiService by lazy {
+        retrofit.create(FileApiService::class.java)
+    }
+
     // Instancia para Productores
     val producerApiService: ProducerApiService by lazy {
         retrofit.create(ProducerApiService::class.java)

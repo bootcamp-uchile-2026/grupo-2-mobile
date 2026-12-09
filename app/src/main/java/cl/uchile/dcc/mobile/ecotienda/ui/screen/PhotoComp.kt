@@ -289,7 +289,7 @@ private fun ComparisonResult(result: LabelComparison) {
 
             Spacer(modifier = Modifier.height(14.dp))
 
-            // 1. Palabras y componentes relevantes detectados
+            // Palabras y componentes relevantes detectados
             Text(
                 text = "Componentes detectados en la etiqueta:",
                 fontWeight = FontWeight.Bold,
@@ -329,7 +329,7 @@ private fun ComparisonResult(result: LabelComparison) {
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // 2. Conclusiones y comparación en tono sustentable
+            // Conclusiones y comparación en tono sustentable
             Text(
                 text = "Análisis comparativo:",
                 fontWeight = FontWeight.Bold,
@@ -360,7 +360,7 @@ private fun ComparisonResult(result: LabelComparison) {
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // 3. Beneficios por comprar 1 producto en Buen Origen (CO2 y Puntos Verdes)
+            // Beneficios por comprar 1 producto en Buen Origen (CO2 y Puntos Verdes)
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(14.dp),
@@ -476,7 +476,7 @@ private fun extractRelevantKeywords(rawText: String): List<String> {
     val text = rawText.lowercase()
     val foundList = mutableListOf<String>()
 
-    // 1. Busca patrones con porcentajes (ej. "60% algodon", "100% polyester")
+    // Busca patrones con porcentajes (ej. "60% algodon", "100% polyester")
     val percentRegex = Regex("""(\d{1,3}%\s*[a-záéíóúñ]+)""")
     percentRegex.findAll(text).forEach { match ->
         val matchedStr = match.value.trim()
@@ -485,7 +485,7 @@ private fun extractRelevantKeywords(rawText: String): List<String> {
         }
     }
 
-    // 2. Si no encontró porcentajes, busca los materiales individuales
+    // Si no encontró porcentajes, busca los materiales individuales
     if (foundList.isEmpty()) {
         knownMaterials.forEach { mat ->
             if (text.contains(mat)) {

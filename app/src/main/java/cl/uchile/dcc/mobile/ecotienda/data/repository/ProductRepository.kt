@@ -16,7 +16,9 @@ class ProductRepository(
 
     suspend fun getAllProduct(): List<Product> {
         return try {
-            val entities = apiService.getProducts().content.map { it.toEntity() }
+            val entities = apiService.getProducts().content.map { dto ->
+                dto.toEntity().copy(imageUrl = imageUrlOf(dto.primaryImageFileId))
+            }
             for (p in entities) {
                 productDao.addProduct(p)
             }
@@ -37,7 +39,10 @@ class ProductRepository(
     suspend fun getProductById(productId: String): Product? {
         return try {
             val existing = productDao.getProductById(productId)
-            val fresh = apiService.getProductById(productId).toEntity()
+            val dto = apiService.getProductById(productId)
+            val fresh = dto.toEntity().copy(
+                imageUrl = imageUrlOf(dto.primaryImageFileId ?: dto.imageFileIds?.firstOrNull())
+            )
             val entity = fresh.copy(
                 productProducer = fresh.productProducer.ifBlank { existing?.productProducer.orEmpty() },
                 category = fresh.category.ifBlank { existing?.category.orEmpty() },
@@ -54,7 +59,9 @@ class ProductRepository(
     suspend fun searchProducts(query: String): List<Product> {
         if (query.isBlank()) return emptyList()
         return try {
-            val entities = apiService.searchProducts(query).content.map { it.toEntity() }
+            val entities = apiService.searchProducts(query).content.map { dto ->
+                dto.toEntity().copy(imageUrl = imageUrlOf(dto.primaryImageFileId))
+            }
             for (p in entities) {
                 productDao.addProduct(p)
             }
@@ -63,4 +70,15 @@ class ProductRepository(
             productDao.searchProducts(query)
         }
     }
+    // Pide a la API (url) para guardarla
+    private suspend fun imageUrlOf(fileId: String?): String {
+        if (fileId.isNullOrBlank()) return ""
+        return try {
+            val file = ApiRepository.fileApiService.getFile(fileId)
+            ApiRepository.publicFileUrl(file.url)
+        } catch (_: Exception) {
+            ""
+        }
+    }
+
 }

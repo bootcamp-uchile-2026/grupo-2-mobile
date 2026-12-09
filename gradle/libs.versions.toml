@@ -1,5 +1,5 @@
 [versions]
-agp = "9.5.1"
+agp = "9.5.3"
 cameraCamera2 = "1.6.2"
 cameraCore = "1.6.2"
 cameraLifecycle = "1.6.2"
