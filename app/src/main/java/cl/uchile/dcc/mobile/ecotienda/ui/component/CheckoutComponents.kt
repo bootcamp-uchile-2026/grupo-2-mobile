@@ -62,7 +62,7 @@ import cl.uchile.dcc.mobile.ecotienda.data.database.CartItem
 import cl.uchile.dcc.mobile.ecotienda.ui.screenstates.HOME_DELIVERY_COST
 import cl.uchile.dcc.mobile.ecotienda.ui.screenstates.ShippingFormState
 import cl.uchile.dcc.mobile.ecotienda.utils.formatAsCurrency
-import coil3.compose.AsyncImage
+
 import androidx.compose.runtime.LaunchedEffect
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.milliseconds
@@ -149,8 +149,8 @@ fun CartProductRow(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.Top,
         ) {
-            AsyncImage(
-                model = item.imageUrl,
+            RemoteImage(
+                imageUrl = item.imageUrl,
                 contentDescription = item.productName,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier

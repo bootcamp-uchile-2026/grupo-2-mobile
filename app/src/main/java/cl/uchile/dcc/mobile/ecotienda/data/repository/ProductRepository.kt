@@ -14,15 +14,25 @@ class ProductRepository(
         productDao.addProduct(product)
     }
 
-    suspend fun getAllProduct(): List<Product> {
+    suspend fun getAllProduct(
+        onUpdate: (List<Product>) -> Unit = {},
+    ): List<Product> {
         return try {
-            val entities = apiService.getProducts().content.map { dto ->
-                dto.toEntity().copy(imageUrl = imageUrlOf(dto.primaryImageFileId))
+            val dtos = apiService.getProducts().content
+            val products = dtos.map { dto ->
+                dto.toEntity().copy(imageUrl = "loading")
+            }.toMutableList()
+            onUpdate(products.toList())
+            for (i in products.indices) {
+                products[i] = products[i].copy(
+                    imageUrl = imageUrlOf(dtos[i].primaryImageFileId)
+                )
+                onUpdate(products.toList())
             }
-            for (p in entities) {
+            for (p in products) {
                 productDao.addProduct(p)
             }
-            entities.ifEmpty { productDao.getAllProducts() }
+            products.toList().ifEmpty { productDao.getAllProducts() }
         } catch (_: Exception) {
             productDao.getAllProducts()
         }

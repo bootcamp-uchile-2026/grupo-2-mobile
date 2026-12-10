@@ -73,7 +73,7 @@ import cl.uchile.dcc.mobile.ecotienda.ui.theme.CustomBrandTitleStyle
 import cl.uchile.dcc.mobile.ecotienda.utils.formatAsCurrency
 import cl.uchile.dcc.mobile.ecotienda.viewmodel.AuthViewModel
 import cl.uchile.dcc.mobile.ecotienda.viewmodel.SearchViewModel
-import coil3.compose.AsyncImage
+import cl.uchile.dcc.mobile.ecotienda.ui.component.RemoteImage
 
 private data class BannerSlide(
     val title: String,
@@ -805,13 +805,11 @@ fun ProductCompactCard(
                     .height(145.dp)
                     .background(Color(0xFFF6F3ED))
             ) {
-                AsyncImage(
-                    model = product.imageUrl.ifBlank { R.drawable.fondo_producto },
+                RemoteImage(
+                    imageUrl = product.imageUrl,
                     contentDescription = product.productName,
-                    fallback = painterResource(id = R.drawable.fondo_producto),
-                    error = painterResource(id = R.drawable.fondo_producto),
                     contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize()
+                    modifier = Modifier.fillMaxSize(),
                 )
 
                 // Botón circular terracota de agregar al carrito estilo mockup

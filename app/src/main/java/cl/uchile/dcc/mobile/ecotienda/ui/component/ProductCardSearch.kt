@@ -43,7 +43,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import cl.uchile.dcc.mobile.ecotienda.data.database.Product
 import cl.uchile.dcc.mobile.ecotienda.utils.formatAsCurrency
-import coil3.compose.AsyncImage
+
 
 @Composable
 fun ProductCardSearch(
@@ -78,13 +78,13 @@ fun ProductCardSearch(
                     )
                     .background(Color(0xFFCAD3C8))
             ) {
-                AsyncImage(
-                    model = product.imageUrl,
+                RemoteImage(
+                    imageUrl = product.imageUrl,
                     contentDescription = product.productName,
                     contentScale = ContentScale.Fit,
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(12.dp)
+                        .padding(12.dp),
                 )
 
                 // Ícono Corazón (Favorito) arriba a la derecha

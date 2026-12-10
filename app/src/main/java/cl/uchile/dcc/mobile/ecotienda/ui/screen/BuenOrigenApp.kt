@@ -66,8 +66,6 @@ import cl.uchile.dcc.mobile.ecotienda.viewmodel.MainScreenViewModel
 import cl.uchile.dcc.mobile.ecotienda.viewmodel.ProducerDetailViewModel
 import cl.uchile.dcc.mobile.ecotienda.viewmodel.ProductDetailViewModel
 import cl.uchile.dcc.mobile.ecotienda.viewmodel.SearchViewModel
-import coil3.imageLoader
-import coil3.request.ImageRequest
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.milliseconds
@@ -141,28 +139,21 @@ fun EcoTiendaApp(
         item.productId to cap
     }
 
+    // Fake loading y carga de productos y productores
     LaunchedEffect(Unit) {
-        val container = (appContext as? cl.uchile.dcc.mobile.ecotienda.data.repository.EcoTiendaApp)
-            ?.container
-        val products = container?.productRepository?.getAllProduct().orEmpty()
-        catalogProducers = container?.producerRepository?.getAllProducers().orEmpty()
-        catalogProducts = products
-
-        val firstSceeen = products
-            .filter { it.imageUrl.isNotBlank() }
-            .take(6)
-        val loader = appContext.imageLoader
-        firstSceeen.forEach { product ->
-            loader.execute(
-                ImageRequest.Builder(appContext)
-                    .data(product.imageUrl)
-                    .build())
-
-        }
-
+        delay(1500.milliseconds)
         navController.navigate(ScreenRoutes.LOGIN.route) {
             popUpTo(ScreenRoutes.LOADING.route) { inclusive = true }
         }
+    }
+
+    LaunchedEffect(Unit) {
+        val container = (appContext as? cl.uchile.dcc.mobile.ecotienda.data.repository.EcoTiendaApp)
+            ?.container ?: return@LaunchedEffect
+        catalogProducts = container.productRepository.getAllProduct { parcial ->
+            catalogProducts = parcial
+        }
+        catalogProducers = container.producerRepository.getAllProducers()
     }
 
     Scaffold(

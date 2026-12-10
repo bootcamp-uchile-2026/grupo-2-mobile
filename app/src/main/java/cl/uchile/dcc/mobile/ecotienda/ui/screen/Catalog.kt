@@ -44,7 +44,7 @@ import cl.uchile.dcc.mobile.ecotienda.data.database.Product
 import cl.uchile.dcc.mobile.ecotienda.ui.screenstates.CatalogScreenState
 import cl.uchile.dcc.mobile.ecotienda.utils.formatAsCurrency
 import cl.uchile.dcc.mobile.ecotienda.viewmodel.CatalogViewModel
-import coil3.compose.AsyncImage
+import cl.uchile.dcc.mobile.ecotienda.ui.component.RemoteImage
 
 @Composable
 fun Catalog(
@@ -102,11 +102,11 @@ fun Catalog(
                             Box(
                                 modifier = Modifier.fillMaxSize()
                             ) {
-                                AsyncImage(
-                                    model = product.imageUrl,
+                                RemoteImage(
+                                    imageUrl = product.imageUrl,
                                     contentDescription = null,
                                     contentScale = ContentScale.Crop,
-                                    modifier = Modifier.fillMaxSize()
+                                    modifier = Modifier.fillMaxSize(),
                                 )
 
                                 Column(

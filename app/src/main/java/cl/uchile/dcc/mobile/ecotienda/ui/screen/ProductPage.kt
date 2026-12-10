@@ -45,7 +45,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
@@ -53,9 +52,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import cl.uchile.dcc.mobile.ecotienda.data.database.Product
 import cl.uchile.dcc.mobile.ecotienda.ui.component.FootprintCards
+import cl.uchile.dcc.mobile.ecotienda.ui.component.RemoteImage
 import cl.uchile.dcc.mobile.ecotienda.utils.formatAsCurrency
-import cl.uchile.dcc.mobile.ecotienda.R
-import coil3.compose.AsyncImage
 
 @Composable
 fun ProductPage(
@@ -138,13 +136,11 @@ fun ProductPage(
                     .background(MaterialTheme.colorScheme.primaryContainer),
                 contentAlignment = Alignment.Center,
             ) {
-                AsyncImage(
-                    model = product.imageUrl.ifBlank { R.drawable.fondo_producto },
-                    fallback = painterResource(id = R.drawable.fondo_producto),
-                    error = painterResource(id = R.drawable.fondo_producto),
+                RemoteImage(
+                    imageUrl = product.imageUrl,
                     contentDescription = product.productName,
                     modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Crop, // O ContentScale.Fit según cómo prefieras que se encuadre
+                    contentScale = ContentScale.Crop,
                 )
             }
 

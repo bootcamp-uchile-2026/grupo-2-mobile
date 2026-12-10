@@ -32,7 +32,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import cl.uchile.dcc.mobile.ecotienda.data.database.Product
 import cl.uchile.dcc.mobile.ecotienda.utils.formatAsCurrency
-import coil3.compose.AsyncImage
+
 
 @Composable
 fun ProductCard(
@@ -50,11 +50,11 @@ fun ProductCard(
         elevation = CardDefaults.cardElevation(defaultElevation = 6.dp)
     ) {
         Box {
-            AsyncImage(
-                model = product.imageUrl,
+            RemoteImage(
+                imageUrl = product.imageUrl,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
             )
 
             Box(
