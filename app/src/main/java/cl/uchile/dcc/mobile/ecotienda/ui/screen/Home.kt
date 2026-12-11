@@ -74,6 +74,8 @@ import cl.uchile.dcc.mobile.ecotienda.utils.formatAsCurrency
 import cl.uchile.dcc.mobile.ecotienda.viewmodel.AuthViewModel
 import cl.uchile.dcc.mobile.ecotienda.viewmodel.SearchViewModel
 import cl.uchile.dcc.mobile.ecotienda.ui.component.RemoteImage
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
 
 private data class BannerSlide(
     val title: String,
@@ -303,8 +305,11 @@ private fun SearchResultsInline(
         ) {
             val chunkedProducts = results.chunked(2)
             chunkedProducts.forEach { rowProducts ->
+                // Card de productos
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(IntrinsicSize.Max),
                     horizontalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
                     rowProducts.forEach { product ->
@@ -312,7 +317,9 @@ private fun SearchResultsInline(
                             product = product,
                             onProductClick = { onProductClick(product) },
                             onAgregarClick = { onAgregarClick(product) },
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight(),
                             inCart = cartProductIds.contains(product.id),
                         )
                     }
@@ -717,7 +724,9 @@ private fun ParaTiTabContent(
             val chunkedProducts = recommendedProducts.chunked(2)
             chunkedProducts.forEach { rowProducts ->
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(IntrinsicSize.Max),
                     horizontalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
                     rowProducts.forEach { product ->
@@ -725,7 +734,9 @@ private fun ParaTiTabContent(
                             product = product,
                             onProductClick = { onProductClick(product) },
                             onAgregarClick = { onAgregarClick(product) },
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight(),
                             inCart = cartProductIds.contains(product.id)
                         )
                     }
@@ -793,7 +804,7 @@ fun ProductCompactCard(
     Card(
         modifier = modifier
             .clickable { onProductClick() },
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(8.dp),
         colors = CardDefaults.cardColors(containerColor = Color.White),
         border = BorderStroke(1.dp, Color(0xFFEDE9E1)),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
@@ -808,11 +819,11 @@ fun ProductCompactCard(
                 RemoteImage(
                     imageUrl = product.imageUrl,
                     contentDescription = product.productName,
-                    contentScale = ContentScale.Crop,
+                    contentScale = ContentScale.Fit,
                     modifier = Modifier.fillMaxSize(),
                 )
 
-                // Botón circular terracota de agregar al carrito estilo mockup
+                // Botón circular terracota de agregar al carrito
                 IconButton(
                     onClick = onAgregarClick,
                     modifier = Modifier
@@ -906,7 +917,7 @@ fun ProductCompactCard(
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     val tagText =
-                        if (product.category.isNotBlank()) product.category else "Materiales Naturales"
+                        product.category.ifBlank { "Materiales Naturales" }
                     Surface(
                         shape = RoundedCornerShape(6.dp),
                         color = Color(0xFFF6D8CC)
