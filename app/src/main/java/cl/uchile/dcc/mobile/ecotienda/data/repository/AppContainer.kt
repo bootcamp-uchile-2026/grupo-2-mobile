@@ -59,6 +59,14 @@ class AppContainer(context: Context) {
             context = appContext,
         )
     }
+
+    // Instancia de customerRepository
+    val customerRepository: CustomerRepository by lazy {
+        CustomerRepository(
+            api = ApiRepository.customerApiService,
+            session = buenOrigenRepository,
+        )
+    }
 }
 
 class EcoTiendaApp : Application() {

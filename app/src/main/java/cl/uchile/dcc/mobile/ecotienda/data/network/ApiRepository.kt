@@ -67,8 +67,13 @@ object ApiRepository {
         retrofit.create(ArticleApiService::class.java)
     }
 
-    //Instancia para Login
+    // Instancia para Login
     val authApiService: AuthApiService by lazy {
         retrofit.create(AuthApiService::class.java)
+    }
+
+    // Instancia para ordenes de compra y asociados
+    val customerApiService: CustomerApiService by lazy {
+        retrofit.create(CustomerApiService::class.java)
     }
 }

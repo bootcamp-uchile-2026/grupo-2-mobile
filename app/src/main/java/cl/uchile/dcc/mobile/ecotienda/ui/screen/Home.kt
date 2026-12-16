@@ -90,6 +90,7 @@ data class CategoryGridItem(
     val searchKeyword: String
 )
 
+// Categorías
 private val categoryGridItems = listOf(
     CategoryGridItem("ALIMENTOS", R.drawable.alimentos, "Alimentos"),
     CategoryGridItem("AROMAS Y BIENESTAR", R.drawable.aromasybienestar, "Aromas"),

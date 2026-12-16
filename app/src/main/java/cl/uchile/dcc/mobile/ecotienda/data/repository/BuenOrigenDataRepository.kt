@@ -11,6 +11,7 @@ import cl.uchile.dcc.mobile.ecotienda.data.database.BuenOrigenDatabase
 import cl.uchile.dcc.mobile.ecotienda.data.database.User
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.first
 
 object PreferencesKeys {
     val THEME_MOD = stringPreferencesKey("TemaActual")
@@ -73,6 +74,16 @@ class BuenOrigenDataRepository(
 
     suspend fun loginUser(email: String, pass: String): User? {
         return userDao.loginUser(email, pass)
+    }
+
+    // Token de acceso
+    suspend fun accessToken(): String? {
+        return config.data.first()[PreferencesKeys.ACCESS_TOKEN]
+    }
+
+    // ID del cliente
+    suspend fun customerId(): Long? {
+        return config.data.first()[PreferencesKeys.CUSTOMER_ID]?.toLongOrNull()
     }
 
     // Loggeo, usuario y contraseña
