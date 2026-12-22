@@ -2,7 +2,6 @@ package cl.uchile.dcc.mobile.ecotienda.ui.screen
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -56,7 +55,6 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import cl.uchile.dcc.mobile.ecotienda.ui.component.BottomNavigationBar
 import cl.uchile.dcc.mobile.ecotienda.ui.component.FilterBottomSheet
 import cl.uchile.dcc.mobile.ecotienda.ui.component.NotificationIconButton
-import cl.uchile.dcc.mobile.ecotienda.ui.component.SearchStaticBar
 import cl.uchile.dcc.mobile.ecotienda.ui.theme.CustomBrandTitleStyle
 import cl.uchile.dcc.mobile.ecotienda.viewmodel.AuthViewModel
 import cl.uchile.dcc.mobile.ecotienda.viewmodel.BlogViewModel
@@ -165,60 +163,41 @@ fun EcoTiendaApp(
                     color = MaterialTheme.colorScheme.background,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Column(
+                    Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .windowInsetsPadding(WindowInsets.statusBars)
-                            .padding(top = 10.dp, bottom = 6.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
+                            .padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
-                        // Logo centrado con Buen Origen (logo_solo + texto)
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.Center,
-                            modifier = Modifier.padding(bottom = 12.dp)
-                        ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
                             Image(
                                 painter = painterResource(id = R.drawable.logo_solo),
                                 contentDescription = "Logo Buen Origen",
-                                modifier = Modifier.size(32.dp)
+                                modifier = Modifier.size(36.dp)
                             )
-                            Spacer(modifier = Modifier.width(8.dp))
+                            Spacer(modifier = Modifier.width(10.dp))
                             Text(
                                 text = "Buen Origen",
                                 style = CustomBrandTitleStyle.copy(
-                                    fontSize = 24.sp,
-                                    lineHeight = 28.sp,
+                                    fontSize = 26.sp,
+                                    lineHeight = 30.sp,
                                     color = MaterialTheme.colorScheme.primary
                                 )
                             )
                         }
-
-                        // Barra de búsqueda interactiva con menú de filtrado y campana de notificaciones
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            SearchStaticBar(
-                                query = searchUiState.query,
-                                onQueryChange = searchViewModel::onQueryChange,
-                                onSearch = { searchViewModel.onSearchSubmitted(searchUiState.query) },
-                                onFilterClick = { showFilterSheet = true },
-                                modifier = Modifier.weight(1f)
-                            )
-
-                            NotificationIconButton(
-                                count = 1,
-                                onClick = {
-                                    scope.launch {
-                                        snackbarHostState.showSnackbar("Tienes 1 notificación nueva: ¡Envíos gratis en tu primera compra!")
-                                    }
+                        NotificationIconButton(
+                            count = 1,
+                            tint = MaterialTheme.colorScheme.primary,
+                            onClick = {
+                                scope.launch {
+                                    snackbarHostState.showSnackbar(
+                                        "Tienes 1 notificación nueva: ¡Envíos gratis en tu primera compra!"
+                                    )
                                 }
-                            )
-                        }
+                            }
+                        )
                     }
                 }
             }
@@ -292,6 +271,7 @@ fun EcoTiendaApp(
                         blogViewModel.openArticle(articleId)
                         navController.navigate(ScreenRoutes.ARTICLE.route)
                     },
+                    onFilterClick = { showFilterSheet = true },
                     cartProductIds = cartState.items.map { it.productId }.toSet(),
                 )
             }

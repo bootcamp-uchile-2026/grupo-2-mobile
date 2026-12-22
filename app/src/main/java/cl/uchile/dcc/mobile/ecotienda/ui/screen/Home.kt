@@ -68,6 +68,7 @@ import cl.uchile.dcc.mobile.ecotienda.data.database.Producer
 import cl.uchile.dcc.mobile.ecotienda.data.database.Product
 import cl.uchile.dcc.mobile.ecotienda.data.model.ArticleSummary
 import cl.uchile.dcc.mobile.ecotienda.ui.component.BlogPreviewSection
+import cl.uchile.dcc.mobile.ecotienda.ui.component.HomeSearchRow
 import cl.uchile.dcc.mobile.ecotienda.ui.component.ProducerEmprendedorCard
 import cl.uchile.dcc.mobile.ecotienda.ui.theme.CustomBrandTitleStyle
 import cl.uchile.dcc.mobile.ecotienda.utils.formatAsCurrency
@@ -120,6 +121,7 @@ fun HomeEcoTienda(
     authViewModel: AuthViewModel = viewModel(),
     searchViewModel: SearchViewModel = viewModel(),
     cartProductIds: Set<String> = emptySet(),
+    onFilterClick: () -> Unit = {},
 ) {
     val ui by authViewModel.state.collectAsState()
     val searchUiState by searchViewModel.uiState.collectAsState()
@@ -140,7 +142,15 @@ fun HomeEcoTienda(
     Column(
         modifier = modifier.fillMaxSize()
     ) {
-        // Si hay una búsqueda de texto activa o filtros aplicados, mostramos directamente los resultados sin cambiar de página (Imagen 4)
+        HomeSearchRow(
+            query = searchUiState.query,
+            onQueryChange = searchViewModel::onQueryChange,
+            onSearch = { searchViewModel.onSearchSubmitted(searchUiState.query) },
+            onFilterClick = onFilterClick,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+        )
+
+        // Si hay una búsqueda de texto activa o filtros aplicados, mostramos directamente los resultados sin cambiar de página
         val isSearching = searchUiState.query.isNotBlank() || searchUiState.filter.isActive
 
         if (isSearching) {

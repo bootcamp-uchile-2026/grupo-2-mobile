@@ -19,7 +19,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.Icon
@@ -43,11 +43,12 @@ fun SearchStaticBar(
     onSearch: () -> Unit,
     modifier: Modifier = Modifier,
     onFilterClick: (() -> Unit)? = null,
+    showInlineFilter: Boolean = true,
     bgColor: Color = MaterialTheme.colorScheme.surface,
 ) {
     Surface(
-        modifier = modifier.height(50.dp),
-        shape = RoundedCornerShape(16.dp),
+        modifier = modifier.height(56.dp),
+        shape = RoundedCornerShape(28.dp),
         color = bgColor,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.8f)),
         tonalElevation = 1.dp
@@ -108,27 +109,63 @@ fun SearchStaticBar(
                 }
             }
 
-            IconButton(
-                onClick = { onFilterClick?.invoke() },
-                modifier = Modifier.size(32.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.Tune,
-                    contentDescription = "Filtrar",
-                    tint = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.size(20.dp)
-                )
+            if (showInlineFilter) {
+                IconButton(
+                    onClick = { onFilterClick?.invoke() },
+                    modifier = Modifier.size(32.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Tune,
+                        contentDescription = "Filtrar",
+                        tint = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
             }
         }
     }
 }
 
 @Composable
+fun HomeSearchRow(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    onSearch: () -> Unit,
+    onFilterClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        SearchStaticBar(
+            query = query,
+            onQueryChange = onQueryChange,
+            onSearch = onSearch,
+            showInlineFilter = false,
+            modifier = Modifier.weight(1f),
+        )
+        IconButton(
+            onClick = onFilterClick,
+            modifier = Modifier.size(44.dp),
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.Tune,
+                contentDescription = "Filtrar",
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(26.dp),
+            )
+        }
+    }
+}
+
+@Composable
 fun NotificationIconButton(
-    count: Int = 1,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    tint: Color = MaterialTheme.colorScheme.onSurface
+    count: Int = 1,
+    tint: Color = MaterialTheme.colorScheme.onSurface,
 ) {
     IconButton(
         onClick = onClick,
@@ -136,7 +173,7 @@ fun NotificationIconButton(
     ) {
         Box(contentAlignment = Alignment.Center) {
             Icon(
-                imageVector = Icons.Outlined.Notifications,
+                imageVector = Icons.Filled.Notifications,
                 contentDescription = "Notificaciones",
                 tint = tint,
                 modifier = Modifier.size(28.dp)
@@ -145,14 +182,13 @@ fun NotificationIconButton(
                 Box(
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
-                        .padding(bottom = 2.dp, end = 2.dp)
                         .size(16.dp)
-                        .background(Color(0xFF1C3224), CircleShape),
+                        .background(MaterialTheme.colorScheme.primary, CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
                         text = if (count > 9) "9+" else count.toString(),
-                        color = Color.White,
+                        color = MaterialTheme.colorScheme.onPrimary,
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
                         lineHeight = 10.sp

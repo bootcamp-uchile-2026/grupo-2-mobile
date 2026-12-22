@@ -373,7 +373,7 @@ object ChileCommunes {
     }
 
 
-    // Se lleva a lowercase, quita tile y transfroma ñ por n del texto de la comuna para mejor coincidencia
+    // Se lleva a lowercase, quita tildes y transfroma ñ por n del texto de la comuna para mejor coincidencia
     // normalize("nunoa") te devuelve "Ñuñoa"
     fun normalize(value: String): String {
         val lowered = value.trim().lowercase(Locale.forLanguageTag("es-CL"))
