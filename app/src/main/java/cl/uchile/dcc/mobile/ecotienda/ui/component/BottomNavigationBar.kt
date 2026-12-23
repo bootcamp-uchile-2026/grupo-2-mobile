@@ -17,14 +17,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.EnergySavingsLeaf
-import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.ShoppingCart
-import androidx.compose.material.icons.outlined.EnergySavingsLeaf
-import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Person
-import androidx.compose.material.icons.outlined.ShoppingCart
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -37,26 +31,50 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import cl.uchile.dcc.mobile.ecotienda.R
 import cl.uchile.dcc.mobile.ecotienda.ui.screen.ScreenRoutes
 
 private data class BottomDestination(
     val label: String,
     val route: String,
-    val icon: ImageVector,
-    val selectedIcon: ImageVector,
+    val icon: ImageVector? = null,
+    val selectedIcon: ImageVector? = null,
+    val iconRes: Int? = null,
+    val selectedIconRes: Int? = null,
 )
 
 private val bottomDestinations = listOf(
-    BottomDestination("Home", ScreenRoutes.HOME.route, Icons.Outlined.Home, Icons.Filled.Home),
-    BottomDestination("Puntos", ScreenRoutes.HUELLAVERDE.route, Icons.Outlined.EnergySavingsLeaf, Icons.Filled.EnergySavingsLeaf),
-    BottomDestination("Carrito", ScreenRoutes.CART.route, Icons.Outlined.ShoppingCart, Icons.Filled.ShoppingCart),
-    BottomDestination("Perfil", ScreenRoutes.ACCOUNT.route, Icons.Outlined.Person, Icons.Filled.Person),
+    BottomDestination(
+        "Home",
+        ScreenRoutes.HOME.route,
+        iconRes = R.drawable.home_3,
+        selectedIconRes = R.drawable.home_3_filled,
+    ),
+    BottomDestination(
+        "Puntos",
+        ScreenRoutes.HUELLAVERDE.route,
+        iconRes = R.drawable.leaf,
+        selectedIconRes = R.drawable.leaf_filled,
+    ),
+    BottomDestination(
+        "Carrito",
+        ScreenRoutes.CART.route,
+        iconRes = R.drawable.cart,
+        selectedIconRes = R.drawable.cart_filled,
+    ),
+    BottomDestination(
+        "Perfil",
+        ScreenRoutes.ACCOUNT.route,
+        icon = Icons.Outlined.Person,
+        selectedIcon = Icons.Filled.Person,
+    ),
 )
 @Composable
 fun BottomNavigationBar(
@@ -103,12 +121,26 @@ fun BottomNavigationBar(
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = if (selected) destination.selectedIcon else destination.icon,
-                            contentDescription = destination.label,
-                            tint = contentColor,
-                            modifier = Modifier.size(24.dp),
-                        )
+                        val iconRes = if (selected) destination.selectedIconRes else destination.iconRes
+                        if (iconRes != null) {
+                            Icon(
+                                painter = painterResource(iconRes),
+                                contentDescription = destination.label,
+                                tint = contentColor,
+                                modifier = Modifier.size(24.dp),
+                            )
+                        } else {
+                            Icon(
+                                imageVector = if (selected) {
+                                    destination.selectedIcon!!
+                                } else {
+                                    destination.icon!!
+                                },
+                                contentDescription = destination.label,
+                                tint = contentColor,
+                                modifier = Modifier.size(24.dp),
+                            )
+                        }
                         if (destination.route == ScreenRoutes.CART.route && cartCount > 0) {
                             Box(
                                 modifier = Modifier

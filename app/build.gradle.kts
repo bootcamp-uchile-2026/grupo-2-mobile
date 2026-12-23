@@ -66,6 +66,9 @@ dependencies {
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
 
+    // Iconos Phosphor
+    implementation(libs.phosphor.icon)
+
     // CameraX
     // The following line is optional, as the core library is included indirectly by camera-camera2
     implementation(libs.androidx.camera.core.v140)

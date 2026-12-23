@@ -29,17 +29,15 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Eco
-import androidx.compose.material.icons.filled.EnergySavingsLeaf
-import androidx.compose.material.icons.filled.Error
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.Recycling
-import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.outlined.FavoriteBorder
-import androidx.compose.material.icons.outlined.Notifications
-import androidx.compose.material.icons.outlined.ShoppingCart
 import androidx.compose.ui.graphics.vector.ImageVector
+import com.adamglin.PhosphorIcons
+import com.adamglin.phosphoricons.Fill
+import com.adamglin.phosphoricons.Regular
+import com.adamglin.phosphoricons.fill.Star as StarFill
+import com.adamglin.phosphoricons.regular.Handshake
+import com.adamglin.phosphoricons.regular.Leaf
+import com.adamglin.phosphoricons.regular.Recycle
+import com.adamglin.phosphoricons.regular.WarningCircle
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -976,10 +974,9 @@ private fun attributeLabels(product: Product): List<String> {
 }
 
 private fun attributeIcon(label: String): ImageVector = when (label) {
-    "Orgánico" -> Icons.Filled.Eco
-    "Comercio Justo" -> Icons.Filled.EnergySavingsLeaf
-    "Envase Reciclable" -> Icons.Filled.Recycling
-    else -> Icons.Filled.Eco
+    "Comercio Justo" -> PhosphorIcons.Regular.Handshake
+    "Envase Reciclable", "Natural" -> PhosphorIcons.Regular.Recycle
+    else -> PhosphorIcons.Regular.Leaf
 }
 
 @Composable
@@ -995,17 +992,15 @@ fun ProductCompactCard(
     val inStock = product.available && product.stock > 0
     val actionColor = when {
         !inStock -> MaterialTheme.colorScheme.surfaceVariant
-        inCart -> MaterialTheme.colorScheme.primary
         else -> MaterialTheme.colorScheme.secondary
     }
     val actionIcon = when {
-        !inStock -> Icons.Outlined.Notifications
-        inCart -> Icons.Filled.Check
-        else -> Icons.Outlined.ShoppingCart
+        !inStock -> R.drawable.bell
+        inCart -> R.drawable.cart_tick_fill
+        else -> R.drawable.cart_add
     }
     val actionTint = when {
         !inStock -> MaterialTheme.colorScheme.onSurfaceVariant
-        inCart -> MaterialTheme.colorScheme.onPrimary
         else -> MaterialTheme.colorScheme.onSecondary
     }
     val actionDescription = when {
@@ -1043,11 +1038,9 @@ fun ProductCompactCard(
                         .size(36.dp),
                 ) {
                     Icon(
-                        imageVector = if (isFavorite) {
-                            Icons.Filled.Favorite
-                        } else {
-                            Icons.Outlined.FavoriteBorder
-                        },
+                        painter = painterResource(
+                            if (isFavorite) R.drawable.heart_filled else R.drawable.heart
+                        ),
                         contentDescription = if (isFavorite) {
                             "Quitar de favoritos"
                         } else {
@@ -1073,7 +1066,7 @@ fun ProductCompactCard(
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
-                        imageVector = actionIcon,
+                        painter = painterResource(actionIcon),
                         contentDescription = actionDescription,
                         tint = actionTint,
                         modifier = Modifier.size(18.dp),
@@ -1131,7 +1124,7 @@ fun ProductCompactCard(
                 ) {
                     repeat(5) {
                         Icon(
-                            imageVector = Icons.Filled.Star,
+                            imageVector = PhosphorIcons.Fill.StarFill,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.size(12.dp),
@@ -1179,7 +1172,7 @@ fun ProductCompactCard(
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         Icon(
-                            imageVector = Icons.Filled.Error,
+                            imageVector = PhosphorIcons.Regular.WarningCircle,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.error,
                             modifier = Modifier.size(14.dp),

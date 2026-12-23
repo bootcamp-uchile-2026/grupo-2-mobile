@@ -19,9 +19,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -31,10 +29,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import cl.uchile.dcc.mobile.ecotienda.R
 
 @Composable
 fun SearchStaticBar(
@@ -115,7 +115,7 @@ fun SearchStaticBar(
                     modifier = Modifier.size(32.dp)
                 ) {
                     Icon(
-                        imageVector = Icons.Outlined.Tune,
+                        painter = painterResource(R.drawable.filter),
                         contentDescription = "Filtrar",
                         tint = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.size(20.dp)
@@ -151,7 +151,7 @@ fun HomeSearchRow(
             modifier = Modifier.size(44.dp),
         ) {
             Icon(
-                imageVector = Icons.Outlined.Tune,
+                painter = painterResource(R.drawable.filter),
                 contentDescription = "Filtrar",
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(26.dp),
@@ -173,7 +173,7 @@ fun NotificationIconButton(
     ) {
         Box(contentAlignment = Alignment.Center) {
             Icon(
-                imageVector = Icons.Filled.Notifications,
+                painter = painterResource(if (count > 0) R.drawable.bell_not else R.drawable.bell),
                 contentDescription = "Notificaciones",
                 tint = tint,
                 modifier = Modifier.size(28.dp)
