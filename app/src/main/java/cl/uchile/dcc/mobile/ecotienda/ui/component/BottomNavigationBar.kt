@@ -73,14 +73,14 @@ fun BottomNavigationBar(
             .padding(bottom = 10.dp)
             .navigationBarsPadding(),
         shape = RoundedCornerShape(40.dp),
-        color = MaterialTheme.colorScheme.surface,
+        color = MaterialTheme.colorScheme.primaryContainer,
         shadowElevation = 10.dp,
         tonalElevation = 0.dp,
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 8.dp),
+                .padding(horizontal = 6.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             bottomDestinations.forEach { destination ->
@@ -88,10 +88,18 @@ fun BottomNavigationBar(
                 Column(
                     modifier = Modifier
                         .weight(1f)
+                        .padding(horizontal = 2.dp)
                         .clip(RoundedCornerShape(24.dp))
+                        .background(
+                            if (selected) {
+                                MaterialTheme.colorScheme.surface
+                            } else {
+                                MaterialTheme.colorScheme.primaryContainer
+                            }
+                        )
                         .clickable(role = Role.Tab) { onNavigateTo(destination.route) }
                         .semantics { this.selected = selected }
-                        .padding(vertical = 6.dp),
+                        .padding(vertical = 8.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Box(contentAlignment = Alignment.Center) {

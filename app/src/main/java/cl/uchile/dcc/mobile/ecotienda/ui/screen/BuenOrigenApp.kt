@@ -137,6 +137,50 @@ fun EcoTiendaApp(
         item.productId to cap
     }
 
+    var favoriteIds by remember { mutableStateOf(setOf<String>()) }
+    var recentProductIds by remember { mutableStateOf(listOf<String>()) }
+
+    LaunchedEffect(authState.isLoggedIn) {
+        if (!authState.isLoggedIn) return@LaunchedEffect
+        val container = (appContext as? cl.uchile.dcc.mobile.ecotienda.data.repository.EcoTiendaApp)
+            ?.container ?: return@LaunchedEffect
+        favoriteIds = container.customerRepository.getFavorites()
+            .map { it.id.toString() }
+            .toSet()
+    }
+
+    LaunchedEffect(authState.isLoggedIn, catalogProducts.isEmpty()) {
+        if (authState.isLoggedIn || catalogProducts.isEmpty() || favoriteIds.isNotEmpty()) {
+            return@LaunchedEffect
+        }
+        val seeded = catalogProducts
+            .filter { it.greenPoints > 0 }
+            .map { it.id }
+            .take(2)
+            .toSet()
+        favoriteIds = seeded.ifEmpty { catalogProducts.take(2).map { it.id }.toSet() }
+    }
+
+    fun openProduct(product: Product) {
+        recentProductIds = (listOf(product.id) + recentProductIds.filter { it != product.id }).take(8)
+        productViewModel.selectProduct(product)
+        navController.navigate(ScreenRoutes.PRODUCTPAGE.route)
+    }
+
+    fun toggleFavorite(product: Product) {
+        val adding = product.id !in favoriteIds
+        favoriteIds = if (adding) {
+            favoriteIds + product.id
+        } else {
+            favoriteIds - product.id
+        }
+        if (adding) {
+            scope.launch {
+                snackbarHostState.showSnackbar("Agregado a favoritos: ${product.productName}")
+            }
+        }
+    }
+
     // Fake loading y carga de productos y productores
     LaunchedEffect(Unit) {
         delay(1500.milliseconds)
@@ -249,10 +293,7 @@ fun EcoTiendaApp(
                     producers = catalogProducers,
                     authViewModel = authViewModel,
                     searchViewModel = searchViewModel,
-                    onProductClick = { product ->
-                        productViewModel.selectProduct(product)
-                        navController.navigate(ScreenRoutes.PRODUCTPAGE.route)
-                    },
+                    onProductClick = { product -> openProduct(product) },
                     onAgregarClick = { product ->
                         addAndNotify(product, 1)
                     },
@@ -273,15 +314,15 @@ fun EcoTiendaApp(
                     },
                     onFilterClick = { showFilterSheet = true },
                     cartProductIds = cartState.items.map { it.productId }.toSet(),
+                    favoriteIds = favoriteIds,
+                    onToggleFavorite = { product -> toggleFavorite(product) },
+                    recentProductIds = recentProductIds,
                 )
             }
             composable(ScreenRoutes.CATALOG.route) {
                 Catalog(
                     modifier = Modifier.padding(innerPadding),
-                    onProductClick = { product ->
-                        productViewModel.selectProduct(product)
-                        navController.navigate(ScreenRoutes.PRODUCTPAGE.route)
-                    },
+                    onProductClick = { product -> openProduct(product) },
                     onAgregarClick = { product ->
                         addAndNotify(product, 1)
                     }
@@ -296,10 +337,7 @@ fun EcoTiendaApp(
                         navController.navigate(ScreenRoutes.SEARCH_RESULTS.route)
                     },
                     searchViewModel = searchViewModel,
-                    onProductClick = { product ->
-                        productViewModel.selectProduct(product)
-                        navController.navigate(ScreenRoutes.PRODUCTPAGE.route)
-                    },
+                    onProductClick = { product -> openProduct(product) },
                     onAddToCart = { product ->
                         addAndNotify(product, 1)
                     }
@@ -310,10 +348,7 @@ fun EcoTiendaApp(
                     searchViewModel = searchViewModel,
                     onBack = { navController.popBackStack()
                         searchViewModel.clearSearch()},
-                    onProductClick = { product ->
-                        productViewModel.selectProduct(product)
-                        navController.navigate(ScreenRoutes.PRODUCTPAGE.route)
-                    },
+                    onProductClick = { product -> openProduct(product) },
                     onAddToCart = { product ->
                         addAndNotify(product, 1)
                     }
