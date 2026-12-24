@@ -30,6 +30,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
@@ -92,13 +93,13 @@ fun BottomNavigationBar(
             .navigationBarsPadding(),
         shape = RoundedCornerShape(40.dp),
         color = MaterialTheme.colorScheme.primaryContainer,
-        shadowElevation = 10.dp,
+        shadowElevation = 1.dp,
         tonalElevation = 0.dp,
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 6.dp, vertical = 6.dp),
+                .padding(horizontal = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             bottomDestinations.forEach { destination ->
@@ -106,8 +107,9 @@ fun BottomNavigationBar(
                 Column(
                     modifier = Modifier
                         .weight(1f)
-                        .padding(horizontal = 2.dp)
-                        .clip(RoundedCornerShape(24.dp))
+                        .padding(horizontal = 2.dp, vertical = 3.dp)
+                        .clip(RoundedCornerShape(30.dp))
+                        .shadow(if (selected) 1.dp else 0.dp)
                         .background(
                             if (selected) {
                                 MaterialTheme.colorScheme.surface
@@ -117,10 +119,13 @@ fun BottomNavigationBar(
                         )
                         .clickable(role = Role.Tab) { onNavigateTo(destination.route) }
                         .semantics { this.selected = selected }
-                        .padding(vertical = 8.dp),
+                        .padding(vertical = 4.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
+
                 ) {
-                    Box(contentAlignment = Alignment.Center) {
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        ) {
                         val iconRes = if (selected) destination.selectedIconRes else destination.iconRes
                         if (iconRes != null) {
                             Icon(
@@ -138,21 +143,22 @@ fun BottomNavigationBar(
                                 },
                                 contentDescription = destination.label,
                                 tint = contentColor,
-                                modifier = Modifier.size(24.dp),
+                                modifier = Modifier.size(20.dp),
                             )
                         }
+                        // offset para mostrar numero de item o items en el carrito
                         if (destination.route == ScreenRoutes.CART.route && cartCount > 0) {
                             Box(
                                 modifier = Modifier
                                     .align(Alignment.TopEnd)
-                                    .offset(x = 8.dp, y = (-4).dp)
+                                    .offset(x = 8.dp, y = (12).dp)
                                     .size(16.dp)
-                                    .background(MaterialTheme.colorScheme.secondary, CircleShape),
+                                    .background(MaterialTheme.colorScheme.primary, CircleShape),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Text(
                                     text = if (cartCount > 9) "9+" else cartCount.toString(),
-                                    color = MaterialTheme.colorScheme.onSecondary,
+                                    color = MaterialTheme.colorScheme.onPrimary,
                                     fontSize = 9.sp,
                                     fontWeight = FontWeight.Bold,
                                     lineHeight = 9.sp,
@@ -160,7 +166,7 @@ fun BottomNavigationBar(
                             }
                         }
                     }
-                    Spacer(modifier = Modifier.height(4.dp))
+//                    Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         text = destination.label,
                         color = contentColor,

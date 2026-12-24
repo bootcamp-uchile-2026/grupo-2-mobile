@@ -32,12 +32,20 @@ import cl.uchile.dcc.mobile.ecotienda.ui.theme.CustomBrandTitleStyle
 fun HuellaVerde(
     modifier: Modifier = Modifier,
     onButtonClick: () -> Unit = {},
-    onBack: () -> Unit = {}
+    onBack: () -> Unit = {},
+    enableVerticalScroll: Boolean = true,
 ) {
     Column(
         modifier = modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
+            .then(
+                if (enableVerticalScroll) {
+                    Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                } else {
+                    Modifier
+                }
+            )
             .padding(horizontal = 24.dp, vertical = 28.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {

@@ -38,11 +38,11 @@ enum class ScreenRoutes(
 ) {
 
     HUELLAVERDE( title = "Huella Verde", route = "HUELLAVERDE", icon = Icons.Filled.EnergySavingsLeaf, unselectedIcon = Icons.Outlined.EnergySavingsLeaf),
-    CART(title = "Carrito", route = "CART", icon = Icons.Filled.ShoppingCart, unselectedIcon = Icons.Outlined.ShoppingCart),
+    CART(showTopBar = false, title = "Carrito", route = "CART", icon = Icons.Filled.ShoppingCart, unselectedIcon = Icons.Outlined.ShoppingCart),
     HOME(title = "Inicio", route = "HOME", icon = Icons.Filled.Home, unselectedIcon = Icons.Outlined.Home),
     CATALOG(title = "Catálogo", route = "CATALOG", icon = Icons.Filled.GridView, unselectedIcon = Icons.Outlined.GridView),
     PRODUCTPAGE(showTopBar = false, title = "Página Producto", route = "PRODUCTPAGE", icon = Icons.Filled.Nature, unselectedIcon = Icons.Outlined.Nature),
-    ORDERS(title = "Página Ordenes", route = "ORDERS", icon = Icons.Filled.Nature, unselectedIcon = Icons.Outlined.Nature ),
+    ORDERS(showTopBar = false, title = "Página Ordenes", route = "ORDERS", icon = Icons.Filled.Nature, unselectedIcon = Icons.Outlined.Nature ),
     SEARCH(title = "Búsqueda", route = "SEARCH", icon = Icons.Filled.Search, unselectedIcon = Icons.Outlined.Search),
     BLOG(title = "Blog", route = "BLOG", icon = Icons.AutoMirrored.Filled.Article, unselectedIcon = Icons.AutoMirrored.Outlined.Article),
     ARTICLE(title = "Artículo", route = "ARTICLE", icon = Icons.AutoMirrored.Filled.Article, unselectedIcon = Icons.AutoMirrored.Outlined.Article),

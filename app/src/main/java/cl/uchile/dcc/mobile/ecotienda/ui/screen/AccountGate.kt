@@ -5,6 +5,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.material3.SnackbarHostState
+import cl.uchile.dcc.mobile.ecotienda.ui.screenstates.ConfirmedOrder
 import cl.uchile.dcc.mobile.ecotienda.viewmodel.AuthViewModel
 
 // AccountGate esta la pantalla que realiza el cambio entre login/account dependiendo de estado de autenticacion
@@ -18,6 +19,8 @@ fun AccountGate(
     onEnterApp: () -> Unit,
     onLogout: () -> Unit,
     onSignUp: () -> Unit,
+    orders: List<ConfirmedOrder> = emptyList(),
+    greenPoints: Int = 0,
     isDarkTheme: Boolean = false,
     onToggleTheme: () -> Unit = {}
 ) {
@@ -29,6 +32,9 @@ fun AccountGate(
         AccountScreen(
             modifier = modifier,
             authViewModel = authViewModel,
+            orders = orders,
+            orderCount = orders.size,
+            greenPoints = greenPoints,
             isDarkTheme = isDarkTheme,
             onToggleTheme = onToggleTheme,
             onLogout = {

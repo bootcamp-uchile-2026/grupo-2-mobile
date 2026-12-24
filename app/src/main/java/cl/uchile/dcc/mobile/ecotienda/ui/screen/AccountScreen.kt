@@ -52,6 +52,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import cl.uchile.dcc.mobile.ecotienda.ui.screenstates.ConfirmedOrder
 import cl.uchile.dcc.mobile.ecotienda.viewmodel.AuthViewModel
 import java.text.NumberFormat
 import java.util.Locale
@@ -73,7 +74,8 @@ fun AccountScreen(
     modifier: Modifier = Modifier,
     authViewModel: AuthViewModel,
     onLogout: () -> Unit,
-    orderCount: Int = 0,
+    orders: List<ConfirmedOrder> = emptyList(),
+    orderCount: Int = orders.size,
     reviewCount: Int = 0,
     greenPoints: Int = 0,
     isDarkTheme: Boolean = false,
@@ -98,6 +100,7 @@ fun AccountScreen(
         ProfileSectionScreen(
             modifier = modifier,
             section = section,
+            orders = orders,
             authViewModel = authViewModel,
             isDarkTheme = isDarkTheme,
             onToggleTheme = onToggleTheme,
@@ -354,6 +357,7 @@ private fun ProfileRow(
 private fun ProfileSectionScreen(
     modifier: Modifier,
     section: ProfileSection,
+    orders: List<ConfirmedOrder>,
     authViewModel: AuthViewModel,
     isDarkTheme: Boolean,
     onToggleTheme: () -> Unit,
@@ -402,7 +406,9 @@ private fun ProfileSectionScreen(
             color = MaterialTheme.colorScheme.onBackground,
         )
         Spacer(Modifier.height(16.dp))
-        if (section == ProfileSection.PROFILE) {
+        if (section == ProfileSection.ORDERS) {
+            OrdersListContent(orders = orders)
+        } else if (section == ProfileSection.PROFILE) {
             Text(fullName, style = MaterialTheme.typography.titleLarge)
             Spacer(Modifier.height(6.dp))
             Text(

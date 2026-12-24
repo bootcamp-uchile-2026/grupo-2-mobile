@@ -15,11 +15,21 @@ import cl.uchile.dcc.mobile.ecotienda.data.repository.CartRepository
 import cl.uchile.dcc.mobile.ecotienda.ui.screenstates.AddressCheckStatus
 import cl.uchile.dcc.mobile.ecotienda.ui.screenstates.CartCheckoutState
 import cl.uchile.dcc.mobile.ecotienda.ui.screenstates.CheckoutStep
+import cl.uchile.dcc.mobile.ecotienda.ui.screenstates.ConfirmedOrder
+import cl.uchile.dcc.mobile.ecotienda.ui.screenstates.PAYMENT_PAYPAL
+import cl.uchile.dcc.mobile.ecotienda.ui.screenstates.PAYMENT_PAYPAL_DETAIL
+import cl.uchile.dcc.mobile.ecotienda.ui.screenstates.PAYMENT_WEBPAY
+import cl.uchile.dcc.mobile.ecotienda.ui.screenstates.PAYMENT_WEBPAY_DETAIL
 import cl.uchile.dcc.mobile.ecotienda.ui.screenstates.ShippingFormState
+import cl.uchile.dcc.mobile.ecotienda.ui.screenstates.shippingOptionById
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import kotlin.random.Random
 
 enum class CartAddResult {
     ADDED,
@@ -38,7 +48,6 @@ class CartViewModel(
         database.cartItemDAO
     )
     private val productDao = database.productDAO
-
 
     private val addressLookup = NominatimAddressLookup()
 
@@ -122,8 +131,8 @@ class CartViewModel(
     }
 
     fun nextStep() {
-        _checkoutState.update { 
-            val nextStep = when(it.currentStep) {
+        _checkoutState.update {
+            val nextStep = when (it.currentStep) {
                 CheckoutStep.CART -> CheckoutStep.SHIPPING
                 CheckoutStep.SHIPPING -> CheckoutStep.PAYMENT
                 CheckoutStep.PAYMENT -> CheckoutStep.PAYMENT
@@ -134,8 +143,8 @@ class CartViewModel(
     }
 
     fun previousStep() {
-        _checkoutState.update { 
-            val prevStep = when(it.currentStep) {
+        _checkoutState.update {
+            val prevStep = when (it.currentStep) {
                 CheckoutStep.CART -> CheckoutStep.CART
                 CheckoutStep.SHIPPING -> CheckoutStep.CART
                 CheckoutStep.PAYMENT -> CheckoutStep.SHIPPING
@@ -145,7 +154,7 @@ class CartViewModel(
         }
     }
 
-    // Guerda el formulario de envio
+    // Guarda el formulario de envio
     fun updateShippingForm(update: (ShippingFormState) -> ShippingFormState) {
         _checkoutState.update {
             val nextForm = update(it.shippingForm)
@@ -161,9 +170,10 @@ class CartViewModel(
         }
     }
 
-    // Se ultiliza cuando se pasa del chequeo de la direccion a la pantalla de pago
-    // Revisa la dirección vs las comunas y el servicio OpenStreetMap
-    // Retiro en tienda pasa sin chequeo
+    fun selectShippingOption(optionId: String) {
+        _checkoutState.update { it.copy(selectedShippingId = optionId) }
+    }
+
     fun submitShipping() {
         val state = _checkoutState.value
         val form = state.shippingForm
@@ -180,7 +190,6 @@ class CartViewModel(
         }
     }
 
-    // Marca el chequeo de la calle
     private fun startAddressLookup(form: ShippingFormState) {
         _checkoutState.update {
             it.copy(
@@ -227,6 +236,15 @@ class CartViewModel(
         _checkoutState.update { it.copy(paymentMethod = method) }
     }
 
+    fun applyGreenPoints(points: Int, maxAllowed: Int) {
+        val clamped = points.coerceIn(0, maxAllowed.coerceAtLeast(0))
+        _checkoutState.update { it.copy(appliedGreenPoints = clamped) }
+    }
+
+    fun removeGreenPoints() {
+        _checkoutState.update { it.copy(appliedGreenPoints = 0) }
+    }
+
     fun setQuantity(productId: String, quantity: Int) {
         viewModelScope.launch {
             val cap = unitCap(productDao.getProductById(productId))
@@ -259,12 +277,12 @@ class CartViewModel(
                 _checkoutState.update {
                     it.copy(
                         discountAmount = discount,
-                        couponFeedback = "Cupón aplicado",
+                        couponFeedback = "Cupón aplicado: $5.000 de descuento",
                     )
                 }
             }
             "" -> _checkoutState.update {
-                it.copy(discountAmount = 0, couponFeedback = "Ingresa un número de cupón")
+                it.copy(discountAmount = 0, couponFeedback = "Ingresa un código de cupón")
             }
             else -> _checkoutState.update {
                 it.copy(discountAmount = 0, couponFeedback = "Cupón no válido")
@@ -272,8 +290,58 @@ class CartViewModel(
         }
     }
 
-    fun confirmPurchase() {
-        _checkoutState.update { it.copy(orderPlaced = true) }
+    fun confirmPurchase(
+        productTotal: Int,
+        storeDiscount: Int,
+        greenPointsEarned: Int,
+    ) {
+        val currentCart = _cart.value
+        val state = _checkoutState.value
+        val shippingOption = shippingOptionById(state.selectedShippingId)
+        val shippingCost = if (currentCart.total > 0) shippingOption.cost else 0
+        val couponDiscount = state.discountAmount
+        val subtotalAfterDiscounts = (currentCart.total - couponDiscount).coerceAtLeast(0)
+        val pointsUsed = state.appliedGreenPoints.coerceIn(
+            0,
+            minOf(state.availableGreenPoints, state.maxRedeemablePoints, subtotalAfterDiscounts),
+        )
+        val finalTotal = (subtotalAfterDiscounts + shippingCost - pointsUsed).coerceAtLeast(0)
+
+        val paymentDetail = when (state.paymentMethod) {
+            PAYMENT_PAYPAL -> PAYMENT_PAYPAL_DETAIL
+            PAYMENT_WEBPAY -> PAYMENT_WEBPAY_DETAIL
+            else -> state.paymentMethod.ifBlank { PAYMENT_WEBPAY_DETAIL }
+        }
+        val orderNumber = "BO-${Random.nextInt(100000, 999999)}"
+        val dateText = SimpleDateFormat("dd 'de' MMMM, yyyy", Locale.forLanguageTag("es-CL"))
+            .format(Date())
+
+        val order = ConfirmedOrder(
+            orderNumber = orderNumber,
+            items = currentCart.items,
+            productTotal = productTotal,
+            storeDiscount = storeDiscount,
+            couponDiscount = couponDiscount,
+            greenPointsUsed = pointsUsed,
+            greenPointsEarned = greenPointsEarned,
+            shippingCost = shippingCost,
+            total = finalTotal,
+            paymentMethod = state.paymentMethod.ifBlank { PAYMENT_WEBPAY },
+            paymentDetail = paymentDetail,
+            deliveryAddress = state.shippingForm.summaryLine(),
+            shippingLabel = "${shippingOption.title} (${shippingOption.dateLabel})",
+            createdAt = dateText,
+        )
+
+        _checkoutState.update {
+            it.copy(
+                orderPlaced = true,
+                lastOrder = order,
+                completedOrders = listOf(order) + it.completedOrders,
+                availableGreenPoints = (it.availableGreenPoints - pointsUsed).coerceAtLeast(0),
+                appliedGreenPoints = 0,
+            )
+        }
         viewModelScope.launch {
             cartRepository.clearCart()
             _cart.value = Cart()
@@ -282,7 +350,17 @@ class CartViewModel(
 
     fun dismissConfirmedOrder() {
         savedStateHandle["checkout_step"] = CheckoutStep.CART.name
-        _checkoutState.value = CartCheckoutState()
+        _checkoutState.update {
+            it.copy(
+                currentStep = CheckoutStep.CART,
+                orderPlaced = false,
+                lastOrder = null,
+                couponCode = "",
+                discountAmount = 0,
+                couponFeedback = "",
+                appliedGreenPoints = 0,
+            )
+        }
     }
 
     fun clearCart() {
@@ -290,7 +368,17 @@ class CartViewModel(
         viewModelScope.launch {
             cartRepository.clearCart()
             _cart.value = Cart()
-            _checkoutState.value = CartCheckoutState()
+            _checkoutState.update {
+                it.copy(
+                    currentStep = CheckoutStep.CART,
+                    orderPlaced = false,
+                    lastOrder = null,
+                    couponCode = "",
+                    discountAmount = 0,
+                    couponFeedback = "",
+                    appliedGreenPoints = 0,
+                )
+            }
         }
     }
 }

@@ -14,18 +14,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.DarkMode
-import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -36,7 +32,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -51,7 +46,6 @@ import cl.uchile.dcc.mobile.ecotienda.R
 import cl.uchile.dcc.mobile.ecotienda.data.database.Producer
 import cl.uchile.dcc.mobile.ecotienda.data.database.Product
 import cl.uchile.dcc.mobile.ecotienda.data.repository.CartRepository
-import androidx.compose.material3.rememberModalBottomSheetState
 import cl.uchile.dcc.mobile.ecotienda.ui.component.BottomNavigationBar
 import cl.uchile.dcc.mobile.ecotienda.ui.component.FilterBottomSheet
 import cl.uchile.dcc.mobile.ecotienda.ui.component.NotificationIconButton
@@ -95,6 +89,7 @@ fun EcoTiendaApp(
     val selectedProducer by producerViewModel.selectedProducer.collectAsState()
     val productDetailState by productViewModel.uiState.collectAsState()
     val cartState by cartViewModel.cart.collectAsState()
+    val cartCheckoutState by cartViewModel.checkoutState.collectAsState()
     val authState by authViewModel.state.collectAsState()
     val blogState by blogViewModel.uiState.collectAsState()
     val searchUiState by searchViewModel.uiState.collectAsState()
@@ -392,13 +387,20 @@ fun EcoTiendaApp(
                     cart = cartState,
                     authViewModel = authViewModel,
                     cartViewModel = cartViewModel,
+                    productsById = productsById,
                     productCategories = catalogProducts.associateBy({ it.id }, { it.category }),
                     quantityCaps = cartQuantityCaps,
                     co2Kg = cartCo2Kg,
                     greenPoints = cartGreenPoints,
+                    onProductClick = { product -> openProduct(product) },
                     onBack = { navController.popBackStack() },
                     onContinueShopping = {
                         navController.navigate(ScreenRoutes.HOME.route) {
+                            launchSingleTop = true
+                        }
+                    },
+                    onTrackOrder = {
+                        navController.navigate(ScreenRoutes.ORDERS.route) {
                             launchSingleTop = true
                         }
                     },
@@ -410,6 +412,8 @@ fun EcoTiendaApp(
                     modifier = Modifier.padding(innerPadding),
                     authViewModel = authViewModel,
                     snackbarHostState = snackbarHostState,
+                    orders = cartCheckoutState.completedOrders,
+                    greenPoints = cartCheckoutState.availableGreenPoints,
                     isDarkTheme = isDarkTheme,
                     onToggleTheme = onToggleTheme,
                     onEnterApp = {
@@ -439,6 +443,8 @@ fun EcoTiendaApp(
                     modifier = Modifier.padding(innerPadding),
                     authViewModel = authViewModel,
                     snackbarHostState = snackbarHostState,
+                    orders = cartCheckoutState.completedOrders,
+                    greenPoints = cartCheckoutState.availableGreenPoints,
                     isDarkTheme = isDarkTheme,
                     onToggleTheme = onToggleTheme,
                     onEnterApp = {
@@ -452,11 +458,10 @@ fun EcoTiendaApp(
             }
 
             composable(ScreenRoutes.ORDERS.route) {
-                Text(
-                    "Mis compras",
-                    modifier = Modifier
-                        .padding(innerPadding)
-                        .padding(16.dp)
+                OrdersScreen(
+                    modifier = Modifier.padding(innerPadding),
+                    orders = cartCheckoutState.completedOrders,
+                    onBack = { navController.popBackStack() },
                 )
             }
             composable(ScreenRoutes.LOADING.route) {

@@ -51,11 +51,19 @@ fun BlogPreviewSection(
     onOpenArticle: (Int) -> Unit,
     modifier: Modifier = Modifier,
     error: String? = null,
+    enableVerticalScroll: Boolean = true,
 ) {
     Column(
         modifier = modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
+            .then(
+                if (enableVerticalScroll) {
+                    Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                } else {
+                    Modifier
+                }
+            )
             .padding(horizontal = 20.dp, vertical = 28.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {

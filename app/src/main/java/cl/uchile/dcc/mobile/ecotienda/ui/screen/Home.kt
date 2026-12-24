@@ -61,7 +61,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
@@ -89,6 +88,10 @@ import cl.uchile.dcc.mobile.ecotienda.viewmodel.SearchViewModel
 import cl.uchile.dcc.mobile.ecotienda.ui.component.RemoteImage
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.ui.draw.dropShadow
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.shadow.Shadow
+import androidx.compose.ui.unit.DpOffset
 
 private data class BannerSlide(
     val title: String,
@@ -99,20 +102,20 @@ private data class BannerSlide(
 
 data class CategoryGridItem(
     val name: String,
-    val imageRes: Int,
+    val backgroundColor: Color,
     val searchKeyword: String
 )
 
-// Categorías
+// Categorías (2x4 visible sin scroll)
 private val categoryGridItems = listOf(
-    CategoryGridItem("ALIMENTOS", R.drawable.alimentos, "Alimentos"),
-    CategoryGridItem("AROMAS Y BIENESTAR", R.drawable.aromasybienestar, "Aromas"),
-    CategoryGridItem("ARTESANÍAS", R.drawable.decoracionyarte, "Artesanía"),
-    CategoryGridItem("CUIDADO PERSONAL", R.drawable.cuidadopersonal, "Cuidado Personal"),
-    CategoryGridItem("HUERTO", R.drawable.huertoencasa, "Huerto"),
-    CategoryGridItem("LIMPIEZA DEL HOGAR", R.drawable.limpiezadehogar, "Limpieza"),
-    CategoryGridItem("MASCOTAS", R.drawable.mascotas, "Mascotas"),
-    CategoryGridItem("ROPA Y ACCESORIOS", R.drawable.ropayaccesorios, "Ropa")
+    CategoryGridItem("Alimentos", Color(0xFFBE9041), "Alimentos"),
+    CategoryGridItem("Cuidado Personal", Color(0xFF7A8054), "Cuidado Personal"),
+    CategoryGridItem("Huerto y Jardín", Color(0xFF23412F), "Huerto"),
+    CategoryGridItem("Limpieza del Hogar", Color(0xFF8C4727), "Limpieza"),
+    CategoryGridItem("Aromas y Bienestar", Color(0xFF7A8054), "Aromas"),
+    CategoryGridItem("Ropa y Accesorios", Color(0xFFBE9041), "Ropa"),
+    CategoryGridItem("Mascotas", Color(0xFF8C4727), "Mascotas"),
+    CategoryGridItem("Decoración y Artesanías", Color(0xFF23412F), "Artesanía")
 )
 
 @Composable
@@ -154,8 +157,17 @@ fun HomeEcoTienda(
         }
     }
 
+    val isSearching = searchUiState.query.isNotBlank() || searchUiState.filter.isActive
+    val isCategoriesGrid = !isSearching && selectedTabIndex == 1 && selectedCategoryName == null
+    val homeScroll = rememberScrollState()
+    LaunchedEffect(selectedTabIndex, isSearching) {
+        homeScroll.scrollTo(0)
+    }
+
     Column(
-        modifier = modifier.fillMaxSize()
+        modifier = modifier
+            .fillMaxSize()
+            .then(if (isCategoriesGrid) Modifier else Modifier.verticalScroll(homeScroll))
     ) {
         HomeSearchRow(
             query = searchUiState.query,
@@ -164,9 +176,6 @@ fun HomeEcoTienda(
             onFilterClick = onFilterClick,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
         )
-
-        // Si hay una búsqueda de texto activa o filtros aplicados, mostramos directamente los resultados sin cambiar de página
-        val isSearching = searchUiState.query.isNotBlank() || searchUiState.filter.isActive
 
         if (isSearching) {
             SearchResultsInline(
@@ -238,11 +247,7 @@ fun HomeEcoTienda(
                 }
             }
 
-            // Contenido de la pestaña activa
-            Box(
-                modifier = Modifier.fillMaxSize()
-            ) {
-                when (selectedTabIndex) {
+            when (selectedTabIndex) {
                     0 -> ParaTiTabContent(
                         productos = productos,
                         onProductClick = onProductClick,
@@ -264,6 +269,13 @@ fun HomeEcoTienda(
                         onBackToCategories = { selectedCategoryName = null },
                         onProductClick = onProductClick,
                         onAgregarClick = onAgregarClick,
+                        modifier = if (selectedCategoryName == null) {
+                            Modifier
+                                .weight(1f)
+                                .fillMaxWidth()
+                        } else {
+                            Modifier.fillMaxWidth()
+                        },
                         cartProductIds = cartProductIds,
                         favoriteIds = favoriteIds,
                         onToggleFavorite = onToggleFavorite,
@@ -274,15 +286,15 @@ fun HomeEcoTienda(
                         onProducerClick = onProducerClick
                     )
 
-                    3 -> HuellaVerde()
+                    3 -> HuellaVerde(enableVerticalScroll = false)
                     4 -> BlogPreviewSection(
                         articles = articles,
                         isLoading = articlesLoading,
                         error = articlesError,
                         onOpenBlog = onOpenBlog,
                         onOpenArticle = onOpenArticle,
+                        enableVerticalScroll = false,
                     )
-                }
             }
         }
     }
@@ -301,13 +313,8 @@ private fun SearchResultsInline(
     favoriteIds: Set<String> = emptySet(),
     onToggleFavorite: (Product) -> Unit = {},
 ) {
-    val scrollState = rememberScrollState()
-
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(scrollState)
-            .padding(bottom = 24.dp)
+        modifier = Modifier.padding(bottom = 24.dp)
     ) {
         val titleText =
             if (query.isNotBlank()) "Resultados para “$query”" else "Resultados de filtros"
@@ -395,7 +402,7 @@ private fun SearchResultsInline(
         }
 }
 
-// Vista de Categorías con imágenes en cuadrícula (Imagen 1)
+// Vista de Categorías con imágenes en cuadrícula (2x4 visible sin scroll)
 @Composable
 private fun CategoriasTabContent(
     productos: List<Product>,
@@ -404,35 +411,42 @@ private fun CategoriasTabContent(
     onBackToCategories: () -> Unit,
     onProductClick: (Product) -> Unit,
     onAgregarClick: (Product) -> Unit,
+    modifier: Modifier = Modifier,
     cartProductIds: Set<String> = emptySet(),
     favoriteIds: Set<String> = emptySet(),
     onToggleFavorite: (Product) -> Unit = {},
 ) {
-    val scrollState = rememberScrollState()
-
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(scrollState)
-            .padding(bottom = 24.dp)
+        modifier = if (selectedCategory == null) {
+            modifier
+        } else {
+            modifier.padding(bottom = 24.dp)
+        }
     ) {
         if (selectedCategory == null) {
-            // Cuadrícula 2 columnas de las 8 categorías principales con foto según mockup (Imagen 1)
+            // Cuadrícula 2x4 de las 8 categorías principales (cards de color sólido, sin imagen)
             Column(
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 val chunkedCategories = categoryGridItems.chunked(2)
                 chunkedCategories.forEach { rowItems ->
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(14.dp)
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f),
+                        horizontalArrangement = Arrangement.spacedBy(14.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
                         rowItems.forEach { item ->
                             CategoryPhotoCard(
                                 item = item,
                                 onClick = { onSelectCategory(item.searchKeyword) },
-                                modifier = Modifier.weight(1f)
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight()
                             )
                         }
                         if (rowItems.size == 1) {
@@ -526,51 +540,35 @@ private fun CategoriasTabContent(
     }
 }
 
-// Tarjeta de Categoría con foto y texto blanco superpuesto (Imagen 1)
+// Tarjeta de Categoría de color sólido (lista para agregar ícono y texto encima)
 @Composable
 private fun CategoryPhotoCard(
     item: CategoryGridItem,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val cardShape = RoundedCornerShape(16.dp)
+
     Card(
+        onClick = onClick,
         modifier = modifier
-            .height(180.dp)
-            .clickable(onClick = onClick),
-        shape = RoundedCornerShape(16.dp),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+            .dropShadow(
+                shape = cardShape,
+                shadow = Shadow(
+                    radius = 10.dp,
+                    spread = 0.dp,
+                    color = Color.Black.copy(alpha = 0.08f),
+                    offset = DpOffset(x = 0.dp, y = 3.dp),
+                ),
+            ),
+        shape = cardShape,
+        colors = CardDefaults.cardColors(
+            containerColor = item.backgroundColor,
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) {
-        Box(modifier = Modifier.fillMaxSize()) {
-            Image(
-                painter = painterResource(id = item.imageRes),
-                contentDescription = item.name,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize()
-            )
-            // Degradado inferior oscuro para legibilidad perfecta del texto
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(
-                        Brush.verticalGradient(
-                            colors = listOf(Color.Transparent, Color.Black.copy(alpha = 0.75f)),
-                            startY = 60f
-                        )
-                    )
-            )
-            Text(
-                text = item.name,
-                color = Color.White,
-                fontWeight = FontWeight.Bold,
-                fontSize = 14.sp,
-                textAlign = TextAlign.Center,
-                lineHeight = 18.sp,
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .padding(horizontal = 8.dp, vertical = 14.dp)
-            )
-        }
+        // Aquí se agregará el ícono y el texto de item.name
+        Box(modifier = Modifier.fillMaxSize())
     }
 }
 
@@ -585,8 +583,6 @@ private fun ParaTiTabContent(
     onToggleFavorite: (Product) -> Unit = {},
     recentProductIds: List<String> = emptyList(),
 ) {
-    val scrollState = rememberScrollState()
-
     // Banners tipo carrusel sin foto, solo fondo suave, texto y botón según requerimiento
     val banners = remember {
         listOf(
@@ -646,10 +642,7 @@ private fun ParaTiTabContent(
     }
 
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(scrollState)
-            .padding(bottom = 24.dp)
+        modifier = Modifier.padding(bottom = 24.dp)
     ) {
         Spacer(modifier = Modifier.height(4.dp))
 
@@ -810,12 +803,8 @@ private fun EmprendedoresTabContent(
     producers: List<Producer>,
     onProducerClick: (Producer) -> Unit
 ) {
-    val scrollState = rememberScrollState()
-
     Column(
         modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(scrollState)
             .padding(horizontal = 16.dp, vertical = 20.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
@@ -1009,18 +998,35 @@ fun ProductCompactCard(
         else -> "Agregar al carrito"
     }
 
+    val cardShape = RoundedCornerShape(16.dp)
+
     Card(
-        modifier = modifier.clickable { onProductClick() },
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        onClick = onProductClick, // Mejor acá que en Modifier.clickable para que el ripple respete las esquinas
+        modifier = modifier
+            .dropShadow(
+                shape = cardShape,
+                shadow = Shadow(
+                    radius = 12.dp,
+                    spread = 0.dp,
+                    color = Color.Black.copy(alpha = 0.08f),
+                    offset = DpOffset(x = 0.dp, y = 4.dp),
+                ),
+            ),
+        shape = cardShape,
+        colors = CardDefaults.cardColors(
+            containerColor = Color.White, // O MaterialTheme.colorScheme.surface si prefieres mantener el crema
+        ),
+        border = BorderStroke(
+            width = 0.5.dp,
+            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
+        ), // Si la quieres idéntica y sin línea, prueba con border = null
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) {
         Column {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(145.dp)
+                    .height(180.dp)
                     .background(MaterialTheme.colorScheme.surfaceVariant),
             ) {
                 RemoteImage(
