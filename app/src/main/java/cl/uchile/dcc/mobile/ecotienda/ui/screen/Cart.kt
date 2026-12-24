@@ -123,6 +123,7 @@ fun Cart(
     onContinueShopping: () -> Unit = onBack,
     onTrackOrder: () -> Unit = {},
     onProductClick: (Product) -> Unit = {},
+    onOpenAddressManagement: () -> Unit = {},
     productsById: Map<String, Product> = emptyMap(),
     productCategories: Map<String, String> = emptyMap(),
     quantityCaps: Map<String, Int> = emptyMap(),
@@ -137,8 +138,6 @@ fun Cart(
 
     var showPointsSheet by remember { mutableStateOf(false) }
     var showPolicyDialog by remember { mutableStateOf(false) }
-    var showAddressDialog by remember { mutableStateOf(false) }
-    var editingAddress by remember { mutableStateOf(checkoutState.shippingForm) }
     val pointsSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     val selectedShipping = shippingOptionById(checkoutState.selectedShippingId)
@@ -379,8 +378,7 @@ fun Cart(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable {
-                            editingAddress = checkoutState.shippingForm
-                            showAddressDialog = true
+                            onOpenAddressManagement()
                         }
                         .padding(horizontal = 16.dp, vertical = 14.dp),
                 )
@@ -840,43 +838,6 @@ fun Cart(
             confirmButton = {
                 TextButton(onClick = { showPolicyDialog = false }) {
                     Text("Entendido", color = TerracottaPrimary, fontWeight = FontWeight.Bold)
-                }
-            },
-        )
-    }
-
-    if (showAddressDialog) {
-        AlertDialog(
-            onDismissRequest = { showAddressDialog = false },
-            containerColor = MaterialTheme.colorScheme.background,
-            title = {
-                Text(
-                    text = "Cambiar dirección",
-                    fontWeight = FontWeight.Bold,
-                    color = ForestGreen,
-                )
-            },
-            text = {
-                Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                    ShippingForm(
-                        state = editingAddress,
-                        onUpdate = { editingAddress = it },
-                    )
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showAddressDialog = false }) {
-                    Text("Cancelar", color = TextMuted)
-                }
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        cartViewModel.updateShippingForm { editingAddress }
-                        showAddressDialog = false
-                    },
-                ) {
-                    Text("Guardar", color = ForestGreen, fontWeight = FontWeight.Bold)
                 }
             },
         )

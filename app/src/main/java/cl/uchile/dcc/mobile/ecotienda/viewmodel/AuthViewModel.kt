@@ -13,7 +13,6 @@ import cl.uchile.dcc.mobile.ecotienda.data.repository.userPreferencesDataStore
 import cl.uchile.dcc.mobile.ecotienda.ui.screenstates.AuthUIState
 import cl.uchile.dcc.mobile.ecotienda.ui.screenstates.LoginFormState
 import cl.uchile.dcc.mobile.ecotienda.ui.screenstates.LoginScreenState
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -22,7 +21,14 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlin.time.Duration.Companion.milliseconds
+
+private data class StoredSessionSnapshot(
+    val isLoggedIn: Boolean,
+    val isGuest: Boolean,
+    val userEmail: String?,
+    val userRole: String?,
+    val customerId: Long?,
+)
 
 class AuthViewModel(
     application: Application,
@@ -44,23 +50,30 @@ class AuthViewModel(
     private val savedIsLoggedIn: Boolean = savedStateHandle["is_logged_in"] ?: false
     private val savedIsGuest: Boolean = savedStateHandle["is_guest"] ?: false
 
-
     init {
         // Al iniciar el ViewModel, leemos la sesión guardada en DataStore
         viewModelScope.launch {
             combine(
                 configRepo.isLoggedIn,
                 configRepo.isGuest,
-                configRepo.userEmail
-            ) { isLoggedIn, isGuest, userEmail ->
-                Triple(isLoggedIn, isGuest, userEmail)
-            }.collect { (isLoggedIn, isGuest, userEmail) ->
+                configRepo.userEmail,
+                configRepo.userRole,
+                configRepo.customerIdFlow,
+            ) { isLoggedIn, isGuest, userEmail, userRole, customerId ->
+                StoredSessionSnapshot(isLoggedIn, isGuest, userEmail, userRole, customerId)
+            }.collect { session ->
                 _state.update { current ->
                     current.copy(
-                        isLoggedIn = isLoggedIn,
-                        isGuest = isGuest,
-                        userEmail = userEmail,
-                        form = if (!userEmail.isNullOrBlank()) current.form.copy(email = userEmail) else current.form
+                        isLoggedIn = session.isLoggedIn,
+                        isGuest = session.isGuest,
+                        userEmail = session.userEmail,
+                        userRole = session.userRole,
+                        customerId = session.customerId,
+                        form = if (!session.userEmail.isNullOrBlank()) {
+                            current.form.copy(email = session.userEmail)
+                        } else {
+                            current.form
+                        },
                     )
                 }
             }
@@ -105,7 +118,10 @@ class AuthViewModel(
                 isLoggedIn = true,
                 isGuest = false,
                 email = user.email,
-                name = user.name
+                name = user.name,
+                accessToken = null,
+                customerId = null,
+                role = null,
             )
             savedStateHandle["user_email"] = user.email
             savedStateHandle["is_logged_in"] = true
@@ -116,6 +132,8 @@ class AuthViewModel(
                     isLoggedIn = true,
                     isGuest = false,
                     userEmail = user.email,
+                    userRole = null,
+                    customerId = null,
                     form = it.form.copy(email = user.email)
                 )
             }
@@ -185,14 +203,30 @@ class AuthViewModel(
 
     // Sesión de invitado
     fun continueAsGuest() {
+        savedStateHandle.remove<String>("user_email")
+        savedStateHandle["is_logged_in"] = false
+        savedStateHandle["is_guest"] = true
         viewModelScope.launch {
             configRepo.saveSession(
                 isLoggedIn = false,
                 isGuest = true,
                 email = null,
-                name = "Invitado"
+                name = "Invitado",
+                accessToken = null,
+                customerId = null,
+                role = null,
             )
-            _state.update { it.copy(isGuest = true, isLoggedIn = false, userEmail = null, showLoginSheet = false) }
+            _state.update {
+                it.copy(
+                    login = LoginScreenState.Idle,
+                    isGuest = true,
+                    isLoggedIn = false,
+                    userEmail = null,
+                    userRole = null,
+                    customerId = null,
+                    showLoginSheet = false,
+                )
+            }
         }
     }
 
@@ -234,6 +268,7 @@ class AuthViewModel(
                     name = user.name,
                     accessToken = session.accessToken,
                     customerId = session.customerId,
+                    role = session.role,
                 )
                 savedStateHandle["user_email"] = user.email
                 savedStateHandle["is_logged_in"] = true
@@ -245,7 +280,9 @@ class AuthViewModel(
                         isLoggedIn = true,
                         isGuest = false,
                         userEmail = user.email,
-                        showLoginSheet = false
+                        userRole = session.role,
+                        customerId = session.customerId,
+                        showLoginSheet = false,
                     )
                 }
             } else {

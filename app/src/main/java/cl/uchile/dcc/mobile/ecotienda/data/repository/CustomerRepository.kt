@@ -56,9 +56,40 @@ class CustomerRepository(
         }
     }
 
+    suspend fun addFavorite(productId: String): Boolean {
+        val (customerId, header) = sessionHeader() ?: return false
+        return try {
+            val response = api.addFavorite(customerId, productId, header)
+            response.isSuccessful
+        } catch (error: Exception) {
+            if (error is CancellationException) throw error
+            Log.e("EcoTiendaCustomer", "Fallo al agregar favorito $productId", error)
+            false
+        }
+    }
+
+    suspend fun removeFavorite(productId: String): Boolean {
+        val (customerId, header) = sessionHeader() ?: return false
+        return try {
+            val response = api.removeFavorite(customerId, productId, header)
+            response.isSuccessful
+        } catch (error: Exception) {
+            if (error is CancellationException) throw error
+            Log.e("EcoTiendaCustomer", "Fallo al quitar favorito $productId", error)
+            false
+        }
+    }
+
     private suspend fun sessionHeader(): Pair<Long, String>? {
-        val customerId = session.customerId() ?: return null
-        val token = session.accessToken() ?: return null
+        val customerId = session.customerId()
+        val token = session.accessToken()
+        if (customerId == null || token.isNullOrBlank()) {
+            Log.w(
+                "EcoTiendaCustomer",
+                "Sesión sin datos de comprador (customerId=$customerId, hasToken=${!token.isNullOrBlank()})",
+            )
+            return null
+        }
         return customerId to "Bearer $token"
     }
 }

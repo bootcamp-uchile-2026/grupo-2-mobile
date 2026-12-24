@@ -43,6 +43,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -367,6 +369,18 @@ private fun ProfileSectionScreen(
     val authState by authViewModel.state.collectAsState()
     val storedName by authViewModel.userName.collectAsState()
     val fullName = displayName(storedName, authState.userEmail)
+
+    var addresses by remember { mutableStateOf<List<cl.uchile.dcc.mobile.ecotienda.data.network.dto.AddressDto>>(emptyList()) }
+    val appContext = androidx.compose.ui.platform.LocalContext.current.applicationContext
+    androidx.compose.runtime.LaunchedEffect(section) {
+        if (section == ProfileSection.ADDRESSES) {
+            val container = (appContext as? cl.uchile.dcc.mobile.ecotienda.data.repository.EcoTiendaApp)?.container
+            if (container != null) {
+                addresses = container.customerRepository.getAddresses()
+            }
+        }
+    }
+
     val title = when (section) {
         ProfileSection.ORDERS -> "Historial de compras"
         ProfileSection.REVIEWS -> "Reseñas y calificaciones"
@@ -408,6 +422,47 @@ private fun ProfileSectionScreen(
         Spacer(Modifier.height(16.dp))
         if (section == ProfileSection.ORDERS) {
             OrdersListContent(orders = orders)
+        } else if (section == ProfileSection.ADDRESSES) {
+            if (addresses.isEmpty()) {
+                Text(
+                    text = body.orEmpty(),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            } else {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    for (addr in addresses) {
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(12.dp),
+                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                        ) {
+                            Column(modifier = Modifier.padding(14.dp)) {
+                                Text(
+                                    text = addr.label?.takeIf { it.isNotBlank() } ?: "Dirección principal",
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 15.sp,
+                                    color = MaterialTheme.colorScheme.onBackground
+                                )
+                                Spacer(Modifier.height(4.dp))
+                                Text(
+                                    text = "${addr.street} ${addr.streetNumber}${if (!addr.apartment.isNullOrBlank()) ", Depto ${addr.apartment}" else ""}, ${addr.commune}",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                if (addr.recipientName.isNotBlank()) {
+                                    Text(
+                                        text = "Recibe: ${addr.recipientName} (${addr.recipientPhone})",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         } else if (section == ProfileSection.PROFILE) {
             Text(fullName, style = MaterialTheme.typography.titleLarge)
             Spacer(Modifier.height(6.dp))

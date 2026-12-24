@@ -12,6 +12,7 @@ import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Person2
 import androidx.compose.material.icons.filled.Photo
+import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material.icons.automirrored.outlined.Article
@@ -23,6 +24,7 @@ import androidx.compose.material.icons.outlined.NaturePeople
 import androidx.compose.material.icons.outlined.People
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Photo
+import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.ShoppingCart
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -48,6 +50,7 @@ enum class ScreenRoutes(
     ARTICLE(title = "Artículo", route = "ARTICLE", icon = Icons.AutoMirrored.Filled.Article, unselectedIcon = Icons.AutoMirrored.Outlined.Article),
 
     ACCOUNT(showTopBar = false, title = "Cuenta de Usuarios", route = "Account", icon = Icons.Filled.Person2),
+    ADDRESS_MANAGEMENT(showTopBar = false, showBottomBar = false, title = "Administrar Direcciones", route = "address_management", icon = Icons.Filled.Place, unselectedIcon = Icons.Outlined.Place),
 
     // Sin topbar
     PRODUCERPAGE(showTopBar = false, title = "Página de Productores", route = "PRODUCERPAGE", icon = Icons.Filled.NaturePeople, unselectedIcon = Icons.Outlined.NaturePeople),

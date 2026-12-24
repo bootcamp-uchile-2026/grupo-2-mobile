@@ -27,8 +27,29 @@ fun AccountGate(
     val authState by authViewModel.state.collectAsState()
     val hasSession = authState.isLoggedIn || authState.isGuest
 
+    val isRestrictedRole = authState.isLoggedIn && !authState.isGuest && (
+        authState.userRole?.let { 
+            it.contains("ADMIN", ignoreCase = true) || 
+            it.contains("PRODUCER", ignoreCase = true) || 
+            it.contains("PRODUCTOR", ignoreCase = true) 
+        } == true || authState.customerId == null
+    )
+
     // Selección de pantallas
-    if (hasSession) {
+    if (isRestrictedRole) {
+        RestrictedAccountNotice(
+            modifier = modifier,
+            email = authState.userEmail,
+            role = authState.userRole,
+            onSwitchAccount = {
+                authViewModel.logout()
+                onLogout()
+            },
+            onContinueAsGuest = {
+                authViewModel.continueAsGuest()
+            }
+        )
+    } else if (hasSession) {
         AccountScreen(
             modifier = modifier,
             authViewModel = authViewModel,

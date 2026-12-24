@@ -458,31 +458,29 @@ private fun CommuneField(
 ) {
     var expanded by remember { mutableStateOf(false) }
     var fieldWidth by remember { mutableStateOf(0) }
-    var debouncedQuery by remember { mutableStateOf("") }
 
-    LaunchedEffect(value) {
-        val typed = value.trim()
-        if (typed.length < 4) {
-            debouncedQuery = ""
-            expanded = false
-            return@LaunchedEffect
+    val suggestions = remember(value) {
+        if (value.trim().length >= 4) {
+            ChileCommunes.suggestions(value)
+        } else {
+            emptyList()
         }
-        delay(400.milliseconds)
-        debouncedQuery = typed
-        expanded = ChileCommunes.suggestions(typed).isNotEmpty()
     }
 
-    val suggestions = ChileCommunes.suggestions(debouncedQuery)
+    LaunchedEffect(value) {
+        expanded = value.trim().length >= 4 && suggestions.isNotEmpty()
+    }
+
     Box(modifier = Modifier.fillMaxWidth()) {
         CheckoutField(
             value = value,
             onValueChange = {
                 onValueChange(it)
-                expanded = false
+                expanded = it.trim().length >= 4 && ChileCommunes.suggestions(it).isNotEmpty()
             },
             label = "Comuna",
             trailingIcon = {
-                IconButton(onClick = { expanded = suggestions.isNotEmpty() && !expanded }) {
+                IconButton(onClick = { expanded = value.trim().length >= 4 && suggestions.isNotEmpty() && !expanded }) {
                     Icon(
                         imageVector = Icons.Filled.KeyboardArrowDown,
                         contentDescription = "Ver comunas",

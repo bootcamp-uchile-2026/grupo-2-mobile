@@ -4,8 +4,11 @@ import cl.uchile.dcc.mobile.ecotienda.data.network.dto.AddressDto
 import cl.uchile.dcc.mobile.ecotienda.data.network.dto.OrderDto
 import cl.uchile.dcc.mobile.ecotienda.data.network.dto.PageDto
 import cl.uchile.dcc.mobile.ecotienda.data.network.dto.ProductListDto
+import retrofit2.Response
+import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.Header
+import retrofit2.http.POST
 import retrofit2.http.Path
 import retrofit2.http.Query
 
@@ -37,4 +40,18 @@ interface CustomerApiService {
         @Path("customerId") customerId: Long,
         @Header("Authorization") authorization: String,
     ): List<ProductListDto>
+
+    @POST("customers/{customerId}/favorites/{productId}")
+    suspend fun addFavorite(
+        @Path("customerId") customerId: Long,
+        @Path("productId") productId: String,
+        @Header("Authorization") authorization: String,
+    ): Response<Void>
+
+    @DELETE("customers/{customerId}/favorites/{productId}")
+    suspend fun removeFavorite(
+        @Path("customerId") customerId: Long,
+        @Path("productId") productId: String,
+        @Header("Authorization") authorization: String,
+    ): Response<Void>
 }

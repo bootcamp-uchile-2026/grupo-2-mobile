@@ -45,6 +45,7 @@ import androidx.navigation.compose.rememberNavController
 import cl.uchile.dcc.mobile.ecotienda.R
 import cl.uchile.dcc.mobile.ecotienda.data.database.Producer
 import cl.uchile.dcc.mobile.ecotienda.data.database.Product
+import cl.uchile.dcc.mobile.ecotienda.data.network.dto.toConfirmedOrder
 import cl.uchile.dcc.mobile.ecotienda.data.repository.CartRepository
 import cl.uchile.dcc.mobile.ecotienda.ui.component.BottomNavigationBar
 import cl.uchile.dcc.mobile.ecotienda.ui.component.FilterBottomSheet
@@ -134,14 +135,38 @@ fun EcoTiendaApp(
 
     var favoriteIds by remember { mutableStateOf(setOf<String>()) }
     var recentProductIds by remember { mutableStateOf(listOf<String>()) }
+    var previousLoggedIn by remember { mutableStateOf<Boolean?>(null) }
 
     LaunchedEffect(authState.isLoggedIn) {
-        if (!authState.isLoggedIn) return@LaunchedEffect
-        val container = (appContext as? cl.uchile.dcc.mobile.ecotienda.data.repository.EcoTiendaApp)
-            ?.container ?: return@LaunchedEffect
-        favoriteIds = container.customerRepository.getFavorites()
-            .map { it.id.toString() }
-            .toSet()
+        if (previousLoggedIn == true && !authState.isLoggedIn) {
+            favoriteIds = emptySet()
+            cartViewModel.clearCartState()
+        } else if (authState.isLoggedIn) {
+            val container = (appContext as? cl.uchile.dcc.mobile.ecotienda.data.repository.EcoTiendaApp)
+                ?.container ?: return@LaunchedEffect
+            val backendFavs = container.customerRepository.getFavorites()
+            if (backendFavs.isNotEmpty()) {
+                favoriteIds = backendFavs.map { it.id.toString() }.toSet()
+            }
+            val backendOrders = container.customerRepository.getOrders()
+            if (backendOrders.isNotEmpty()) {
+                val confirmedOrders = backendOrders.map { it.toConfirmedOrder() }
+                cartViewModel.setBackendOrders(confirmedOrders)
+            }
+            val backendAddresses = container.customerRepository.getAddresses()
+            if (backendAddresses.isNotEmpty()) {
+                val defaultAddr = backendAddresses.firstOrNull { it.isDefault } ?: backendAddresses.first()
+                cartViewModel.updateShippingForm { current ->
+                    current.copy(
+                        commune = defaultAddr.commune,
+                        street = defaultAddr.street,
+                        number = defaultAddr.streetNumber,
+                        apartment = defaultAddr.apartment.orEmpty(),
+                    )
+                }
+            }
+        }
+        previousLoggedIn = authState.isLoggedIn
     }
 
     LaunchedEffect(authState.isLoggedIn, catalogProducts.isEmpty()) {
@@ -169,10 +194,19 @@ fun EcoTiendaApp(
         } else {
             favoriteIds - product.id
         }
-        if (adding) {
-            scope.launch {
-                snackbarHostState.showSnackbar("Agregado a favoritos: ${product.productName}")
+        scope.launch {
+            val container = (appContext as? cl.uchile.dcc.mobile.ecotienda.data.repository.EcoTiendaApp)?.container
+            if (container != null && authState.isLoggedIn) {
+                if (adding) {
+                    container.customerRepository.addFavorite(product.id)
+                } else {
+                    container.customerRepository.removeFavorite(product.id)
+                }
             }
+            snackbarHostState.showSnackbar(
+                if (adding) "Agregado a favoritos: ${product.productName}"
+                else "Eliminado de favoritos: ${product.productName}"
+            )
         }
     }
 
@@ -393,6 +427,9 @@ fun EcoTiendaApp(
                     co2Kg = cartCo2Kg,
                     greenPoints = cartGreenPoints,
                     onProductClick = { product -> openProduct(product) },
+                    onOpenAddressManagement = {
+                        navController.navigate(ScreenRoutes.ADDRESS_MANAGEMENT.route)
+                    },
                     onBack = { navController.popBackStack() },
                     onContinueShopping = {
                         navController.navigate(ScreenRoutes.HOME.route) {
@@ -461,6 +498,14 @@ fun EcoTiendaApp(
                 OrdersScreen(
                     modifier = Modifier.padding(innerPadding),
                     orders = cartCheckoutState.completedOrders,
+                    onBack = { navController.popBackStack() },
+                )
+            }
+            composable(ScreenRoutes.ADDRESS_MANAGEMENT.route) {
+                AddressManagementScreen(
+                    modifier = Modifier.padding(innerPadding),
+                    cartViewModel = cartViewModel,
+                    authViewModel = authViewModel,
                     onBack = { navController.popBackStack() },
                 )
             }

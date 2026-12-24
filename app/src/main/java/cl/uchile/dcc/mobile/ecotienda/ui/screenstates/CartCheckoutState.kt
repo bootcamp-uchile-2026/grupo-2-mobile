@@ -43,9 +43,9 @@ data class ConfirmedOrder(
 
 // Formulario de envio
 data class ShippingFormState(
-    val commune: String = "Las Condes",
-    val street: String = "Av. Padre Hurtado",
-    val number: String = "1307",
+    val commune: String = "",
+    val street: String = "",
+    val number: String = "",
     val isNoNumber: Boolean = false,
     val apartment: String = "",
     val zipCode: String = "",
@@ -103,7 +103,7 @@ const val PAYMENT_PAYPAL_DETAIL = "PayPal"
 
 const val DEFAULT_GREEN_POINTS = 2_500
 const val MAX_REDEEMABLE_GREEN_POINTS = 1_000
-const val DEFAULT_DELIVERY_ADDRESS = "1307 Av. Padre Hurtado, Las Condes"
+const val DEFAULT_DELIVERY_ADDRESS = "Ingresa tu dirección de entrega"
 
 // El ejemplo de la vista previa de checkout de la API usa 2990.
 const val HOME_DELIVERY_COST = 3_990

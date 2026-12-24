@@ -10,8 +10,8 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import cl.uchile.dcc.mobile.ecotienda.data.database.BuenOrigenDatabase
 import cl.uchile.dcc.mobile.ecotienda.data.database.User
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 
 object PreferencesKeys {
     val THEME_MOD = stringPreferencesKey("TemaActual")
@@ -22,6 +22,7 @@ object PreferencesKeys {
     val IS_LOGGED_IN = booleanPreferencesKey("IsLoggedIn")
     val IS_GUEST = booleanPreferencesKey("IsGuest")
     val USER_EMAIL = stringPreferencesKey("UserEmail")
+    val USER_ROLE = stringPreferencesKey("UserRole")
 
     // Claves de acceso
     val ACCESS_TOKEN = stringPreferencesKey("AccessToken")
@@ -37,8 +38,8 @@ class BuenOrigenDataRepository(
 
     val theme: Flow<String> = config.data
         .map { preferences ->
-        preferences[PreferencesKeys.THEME_MOD] ?: "Auto"
-    }
+            preferences[PreferencesKeys.THEME_MOD] ?: "Auto"
+        }
 
     suspend fun setTheme(theme: String) {
         config.edit { preferences ->
@@ -96,13 +97,21 @@ class BuenOrigenDataRepository(
     val userEmail: Flow<String?> = config.data
         .map { preferences -> preferences[PreferencesKeys.USER_EMAIL] }
 
+    val userRole: Flow<String?> = config.data
+        .map { preferences -> preferences[PreferencesKeys.USER_ROLE] }
+
+    val customerIdFlow: Flow<Long?> = config.data
+        .map { preferences -> preferences[PreferencesKeys.CUSTOMER_ID]?.toLongOrNull() }
+
     // Guardamos el estado de la sesión al iniciar sesión o continuar como invitado
-    suspend fun saveSession(isLoggedIn: Boolean,
-                            isGuest: Boolean,
-                            email: String?,
-                            name: String,
-                            accessToken: String? = null,
-                            customerId: Long? = null
+    suspend fun saveSession(
+        isLoggedIn: Boolean,
+        isGuest: Boolean,
+        email: String?,
+        name: String,
+        accessToken: String? = null,
+        customerId: Long? = null,
+        role: String? = null,
     ) {
         config.edit { preferences ->
             preferences[PreferencesKeys.IS_LOGGED_IN] = isLoggedIn
@@ -115,9 +124,18 @@ class BuenOrigenDataRepository(
             preferences[PreferencesKeys.USERNAME] = name
             if (accessToken != null) {
                 preferences[PreferencesKeys.ACCESS_TOKEN] = accessToken
+            } else {
+                preferences.remove(PreferencesKeys.ACCESS_TOKEN)
             }
             if (customerId != null) {
                 preferences[PreferencesKeys.CUSTOMER_ID] = customerId.toString()
+            } else {
+                preferences.remove(PreferencesKeys.CUSTOMER_ID)
+            }
+            if (role != null) {
+                preferences[PreferencesKeys.USER_ROLE] = role
+            } else {
+                preferences.remove(PreferencesKeys.USER_ROLE)
             }
         }
     }
@@ -128,6 +146,7 @@ class BuenOrigenDataRepository(
             preferences[PreferencesKeys.IS_LOGGED_IN] = false
             preferences[PreferencesKeys.IS_GUEST] = false
             preferences.remove(PreferencesKeys.USER_EMAIL)
+            preferences.remove(PreferencesKeys.USER_ROLE)
             preferences[PreferencesKeys.USERNAME] = "Invitado"
             preferences.remove(PreferencesKeys.ACCESS_TOKEN)
             preferences.remove(PreferencesKeys.CUSTOMER_ID)

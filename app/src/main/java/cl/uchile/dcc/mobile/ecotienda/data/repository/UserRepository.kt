@@ -9,9 +9,10 @@ import android.util.Log
 import kotlin.coroutines.cancellation.CancellationException
 
 data class LoginResults(
-    val user:User,
+    val user: User,
     val accessToken: String,
     val customerId: Long?,
+    val role: String?,
 )
 
 class UserRepository(
@@ -43,7 +44,8 @@ class UserRepository(
                         .joinToString(" ")
                 ),
                 accessToken = response.accessToken,
-                customerId = account.customerId
+                customerId = account.customerId,
+                role = account.role,
             )
         } catch (error: Exception) {
             if (error is CancellationException) throw error

@@ -50,6 +50,8 @@ class CartViewModel(
     private val productDao = database.productDAO
 
     private val addressLookup = NominatimAddressLookup()
+    private var hasCustomAddress = false
+    private val localOrderNumbers = mutableSetOf<String>()
 
     private val _cart = MutableStateFlow(Cart())
     val cart = _cart.asStateFlow()
@@ -156,6 +158,7 @@ class CartViewModel(
 
     // Guarda el formulario de envio
     fun updateShippingForm(update: (ShippingFormState) -> ShippingFormState) {
+        hasCustomAddress = true
         _checkoutState.update {
             val nextForm = update(it.shippingForm)
             if (nextForm == it.shippingForm) {
@@ -168,6 +171,37 @@ class CartViewModel(
                 )
             }
         }
+    }
+
+    /**
+     * Precarga la dirección por defecto traída desde la API del usuario,
+     * sin pisar cambios hechos manualmente durante la sesión actual.
+     */
+    fun applyDefaultAddress(address: ShippingFormState) {
+        if (hasCustomAddress) return
+        _checkoutState.update { it.copy(shippingForm = address) }
+    }
+
+    /**
+     * Fusiona las órdenes recibidas desde GET customers/{customerId}/orders
+     * con las confirmadas localmente en esta sesión.
+     */
+    fun setRemoteOrders(remoteOrders: List<ConfirmedOrder>) {
+        _checkoutState.update { state ->
+            val localOnly = state.completedOrders.filter { it.orderNumber in localOrderNumbers }
+            val merged = (localOnly + remoteOrders).distinctBy { it.orderNumber }
+            state.copy(completedOrders = merged)
+        }
+    }
+
+    /**
+     * Limpia los datos de sesión de usuario al cerrar sesión o cambiar de cuenta.
+     */
+    fun resetUserSessionData() {
+        hasCustomAddress = false
+        localOrderNumbers.clear()
+        savedStateHandle["checkout_step"] = CheckoutStep.CART.name
+        _checkoutState.value = CartCheckoutState()
     }
 
     fun selectShippingOption(optionId: String) {
@@ -313,6 +347,7 @@ class CartViewModel(
             else -> state.paymentMethod.ifBlank { PAYMENT_WEBPAY_DETAIL }
         }
         val orderNumber = "BO-${Random.nextInt(100000, 999999)}"
+        localOrderNumbers += orderNumber
         val dateText = SimpleDateFormat("dd 'de' MMMM, yyyy", Locale.forLanguageTag("es-CL"))
             .format(Date())
 
@@ -377,6 +412,24 @@ class CartViewModel(
                     discountAmount = 0,
                     couponFeedback = "",
                     appliedGreenPoints = 0,
+                )
+            }
+        }
+    }
+
+    fun setBackendOrders(orders: List<ConfirmedOrder>) {
+        _checkoutState.update { it.copy(completedOrders = orders) }
+    }
+
+    fun clearCartState() {
+        savedStateHandle["checkout_step"] = CheckoutStep.CART.name
+        viewModelScope.launch {
+            cartRepository.clearCart()
+            _cart.value = Cart()
+            _checkoutState.update {
+                CartCheckoutState(
+                    completedOrders = emptyList(),
+                    availableGreenPoints = 2_500
                 )
             }
         }

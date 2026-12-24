@@ -6,6 +6,7 @@ import cl.uchile.dcc.mobile.ecotienda.data.database.Producer
 import cl.uchile.dcc.mobile.ecotienda.data.database.Product
 import cl.uchile.dcc.mobile.ecotienda.data.database.User
 import cl.uchile.dcc.mobile.ecotienda.data.network.ApiRepository
+import cl.uchile.dcc.mobile.ecotienda.ui.screenstates.ConfirmedOrder
 
 fun ProductListDto.toEntity(): Product = Product(
     id = id.toString(),
@@ -66,3 +67,38 @@ fun CartItemDto.toEntity(): CartItem = CartItem(
     productProducer = productProducer ?: "",
     quantity = quantity
 )
+
+fun OrderDto.toConfirmedOrder(): ConfirmedOrder {
+    val addressStr = shippingAddress?.let {
+        listOfNotNull(it.streetNumber.ifBlank { null }, it.street, it.apartment, it.commune)
+            .joinToString(", ")
+    } ?: "Dirección predeterminada"
+
+    return ConfirmedOrder(
+        orderNumber = "BO-${id.toString().padStart(6, '0')}",
+        items = items.map { item ->
+            CartItem(
+                productId = item.productId.toString(),
+                productName = item.productName,
+                price = item.unitPrice,
+                imageUrl = "",
+                producerID = "",
+                productProducer = "",
+                quantity = item.quantity
+            )
+        },
+        productTotal = subtotal,
+        storeDiscount = 0,
+        couponDiscount = 0,
+        greenPointsUsed = 0,
+        greenPointsEarned = 0,
+        shippingCost = shippingCost,
+        total = total,
+        paymentMethod = paymentMethod.ifBlank { "Webpay" },
+        paymentDetail = "Pago confirmado",
+        deliveryAddress = addressStr,
+        shippingLabel = "Despacho a domicilio",
+        createdAt = createdAt ?: "Recién",
+        status = status.ifBlank { "En preparación" }
+    )
+}
