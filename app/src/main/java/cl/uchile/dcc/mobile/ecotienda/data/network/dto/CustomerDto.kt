@@ -60,3 +60,19 @@ data class OrderDto(
     @SerializedName("total") val total: Int = 0,
     @SerializedName("createdAt") val createdAt: String? = null,
 )
+
+data class CreateOrderItemRequest(
+    @SerializedName("productId") val productId: Long,
+    @SerializedName("quantity") val quantity: Int,
+)
+
+data class CreateOrderRequest(
+    @SerializedName("paymentMethod") val paymentMethod: String,
+    @SerializedName("paymentStatus") val paymentStatus: String = "PAID",
+    @SerializedName("status") val status: String = "PENDING",
+    @SerializedName("shippingAddress") val shippingAddress: OrderAddressDto,
+    @SerializedName("items") val items: List<CreateOrderItemRequest>,
+    @SerializedName("subtotal") val subtotal: Int = 0,
+    @SerializedName("shippingCost") val shippingCost: Int = 0,
+    @SerializedName("total") val total: Int = 0,
+)

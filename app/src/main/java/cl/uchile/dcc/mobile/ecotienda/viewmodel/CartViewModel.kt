@@ -11,6 +11,7 @@ import cl.uchile.dcc.mobile.ecotienda.data.database.BuenOrigenDatabase
 import cl.uchile.dcc.mobile.ecotienda.data.database.Cart
 import cl.uchile.dcc.mobile.ecotienda.data.database.Product
 import cl.uchile.dcc.mobile.ecotienda.data.database.toCartItem
+import cl.uchile.dcc.mobile.ecotienda.data.network.dto.toConfirmedOrder
 import cl.uchile.dcc.mobile.ecotienda.data.repository.CartRepository
 import cl.uchile.dcc.mobile.ecotienda.ui.screenstates.AddressCheckStatus
 import cl.uchile.dcc.mobile.ecotienda.ui.screenstates.CartCheckoutState
@@ -66,6 +67,45 @@ class CartViewModel(
 
     init {
         loadCart()
+        loadUserDefaultAddress()
+        loadCachedOrders()
+    }
+
+    private fun loadCachedOrders() {
+        viewModelScope.launch {
+            val appContext = getApplication<Application>().applicationContext
+            val container = (appContext as? cl.uchile.dcc.mobile.ecotienda.data.repository.EcoTiendaApp)?.container
+            if (container != null) {
+                val cached = container.buenOrigenRepository.cachedConfirmedOrders()
+                if (cached.isNotEmpty()) {
+                    _checkoutState.update { it.copy(completedOrders = cached) }
+                }
+            }
+        }
+    }
+
+
+    private fun loadUserDefaultAddress() {
+        viewModelScope.launch {
+            val appContext = getApplication<Application>().applicationContext
+            val container = (appContext as? cl.uchile.dcc.mobile.ecotienda.data.repository.EcoTiendaApp)?.container
+            if (container != null) {
+                val addresses = container.customerRepository.getAddresses()
+                if (addresses.isNotEmpty()) {
+                    val defaultAddr = addresses.firstOrNull { it.isDefault } ?: addresses.first()
+                    _checkoutState.update { st ->
+                        st.copy(
+                            shippingForm = st.shippingForm.copy(
+                                commune = defaultAddr.commune,
+                                street = defaultAddr.street,
+                                number = defaultAddr.streetNumber,
+                                apartment = defaultAddr.apartment.orEmpty()
+                            )
+                        )
+                    }
+                }
+            }
+        }
     }
 
     private fun loadCart() {
@@ -212,6 +252,7 @@ class CartViewModel(
         val state = _checkoutState.value
         val form = state.shippingForm
         if (!form.isComplete()) return
+
         when (state.addressCheck) {
             AddressCheckStatus.CHECKING -> return
             AddressCheckStatus.FOUND,
@@ -378,6 +419,51 @@ class CartViewModel(
             )
         }
         viewModelScope.launch {
+            val appContext = getApplication<Application>().applicationContext
+            val container = (appContext as? cl.uchile.dcc.mobile.ecotienda.data.repository.EcoTiendaApp)?.container
+            container?.buenOrigenRepository?.cacheConfirmedOrders(_checkoutState.value.completedOrders)
+            if (container != null) {
+                val addressDto = cl.uchile.dcc.mobile.ecotienda.data.network.dto.AddressDto(
+                    street = state.shippingForm.street,
+                    streetNumber = state.shippingForm.number,
+                    apartment = state.shippingForm.apartment.ifBlank { null },
+                    commune = state.shippingForm.commune,
+                    region = "Región Metropolitana",
+                    isDefault = true
+                )
+                container.customerRepository.createAddress(addressDto)
+
+                val orderRequest = cl.uchile.dcc.mobile.ecotienda.data.network.dto.CreateOrderRequest(
+                    paymentMethod = state.paymentMethod.ifBlank { PAYMENT_WEBPAY },
+                    shippingAddress = cl.uchile.dcc.mobile.ecotienda.data.network.dto.OrderAddressDto(
+                        street = state.shippingForm.street,
+                        streetNumber = state.shippingForm.number,
+                        apartment = state.shippingForm.apartment.ifBlank { null },
+                        commune = state.shippingForm.commune,
+                        region = "Región Metropolitana"
+                    ),
+                    items = currentCart.items.map { item ->
+                        cl.uchile.dcc.mobile.ecotienda.data.network.dto.CreateOrderItemRequest(
+                            productId = item.productId.toLongOrNull() ?: 0L,
+                            quantity = item.quantity
+                        )
+                    },
+                    subtotal = productTotal,
+                    shippingCost = shippingCost,
+                    total = finalTotal
+                )
+                val remoteOrder = container.customerRepository.createOrder(orderRequest)
+                if (remoteOrder != null) {
+                    val confirmed = remoteOrder.toConfirmedOrder()
+                    _checkoutState.update { st ->
+                        st.copy(
+                            lastOrder = confirmed,
+                            completedOrders = st.completedOrders.map { if (it.orderNumber == orderNumber) confirmed else it }
+                        )
+                    }
+                    container.buenOrigenRepository.cacheConfirmedOrders(_checkoutState.value.completedOrders)
+                }
+            }
             cartRepository.clearCart()
             _cart.value = Cart()
         }
@@ -419,6 +505,11 @@ class CartViewModel(
 
     fun setBackendOrders(orders: List<ConfirmedOrder>) {
         _checkoutState.update { it.copy(completedOrders = orders) }
+        viewModelScope.launch {
+            val appContext = getApplication<Application>().applicationContext
+            val container = (appContext as? cl.uchile.dcc.mobile.ecotienda.data.repository.EcoTiendaApp)?.container
+            container?.buenOrigenRepository?.cacheConfirmedOrders(orders)
+        }
     }
 
     fun clearCartState() {

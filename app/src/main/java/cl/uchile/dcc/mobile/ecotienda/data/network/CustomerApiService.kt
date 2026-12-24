@@ -1,10 +1,12 @@
 package cl.uchile.dcc.mobile.ecotienda.data.network
 
 import cl.uchile.dcc.mobile.ecotienda.data.network.dto.AddressDto
+import cl.uchile.dcc.mobile.ecotienda.data.network.dto.CreateOrderRequest
 import cl.uchile.dcc.mobile.ecotienda.data.network.dto.OrderDto
 import cl.uchile.dcc.mobile.ecotienda.data.network.dto.PageDto
 import cl.uchile.dcc.mobile.ecotienda.data.network.dto.ProductListDto
 import retrofit2.Response
+import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.Header
@@ -54,4 +56,18 @@ interface CustomerApiService {
         @Path("productId") productId: String,
         @Header("Authorization") authorization: String,
     ): Response<Void>
+
+    @POST("customers/{customerId}/addresses")
+    suspend fun createAddress(
+        @Path("customerId") customerId: Long,
+        @Header("Authorization") authorization: String,
+        @Body address: AddressDto,
+    ): AddressDto
+
+    @POST("customers/{customerId}/orders")
+    suspend fun createOrder(
+        @Path("customerId") customerId: Long,
+        @Header("Authorization") authorization: String,
+        @Body order: CreateOrderRequest,
+    ): OrderDto
 }

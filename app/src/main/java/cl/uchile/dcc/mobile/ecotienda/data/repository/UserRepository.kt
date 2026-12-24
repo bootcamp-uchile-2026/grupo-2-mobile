@@ -44,7 +44,7 @@ class UserRepository(
                         .joinToString(" ")
                 ),
                 accessToken = response.accessToken,
-                customerId = account.customerId,
+                customerId = account.customerId ?: account.id, // <-- Fallback clave para que no sea null
                 role = account.role,
             )
         } catch (error: Exception) {

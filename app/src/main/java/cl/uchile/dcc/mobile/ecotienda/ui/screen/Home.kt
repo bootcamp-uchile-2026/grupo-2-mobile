@@ -1019,7 +1019,7 @@ fun ProductCompactCard(
         border = BorderStroke(
             width = 0.5.dp,
             color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
-        ), // Si la quieres idéntica y sin línea, prueba con border = null
+        ), // Para probar: para dejarlo idéntico y sin línea, probar con border = null
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) {
         Column {

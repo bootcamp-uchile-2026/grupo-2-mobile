@@ -31,6 +31,7 @@ import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material.icons.outlined.ShoppingBag
 import androidx.compose.material.icons.outlined.StarOutline
+import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -44,9 +45,9 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -54,6 +55,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import cl.uchile.dcc.mobile.ecotienda.ui.component.ShippingForm
+import cl.uchile.dcc.mobile.ecotienda.ui.screenstates.ShippingFormState
+import kotlinx.coroutines.launch
 import cl.uchile.dcc.mobile.ecotienda.ui.screenstates.ConfirmedOrder
 import cl.uchile.dcc.mobile.ecotienda.viewmodel.AuthViewModel
 import java.text.NumberFormat
@@ -423,42 +427,161 @@ private fun ProfileSectionScreen(
         if (section == ProfileSection.ORDERS) {
             OrdersListContent(orders = orders)
         } else if (section == ProfileSection.ADDRESSES) {
-            if (addresses.isEmpty()) {
+            var isEditing by remember { mutableStateOf(false) }
+            var shippingFormState by remember { mutableStateOf(ShippingFormState()) }
+            val scope = rememberCoroutineScope()
+            var saving by remember { mutableStateOf(false) }
+
+            if (isEditing) {
                 Text(
-                    text = body.orEmpty(),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    text = "Dirección de envío",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onBackground,
                 )
+                Spacer(Modifier.height(12.dp))
+                ShippingForm(
+                    state = shippingFormState,
+                    onUpdate = { shippingFormState = it },
+                )
+                Spacer(Modifier.height(16.dp))
+                Button(
+                    onClick = {
+                        scope.launch {
+                            saving = true
+                            val container = (appContext as? cl.uchile.dcc.mobile.ecotienda.data.repository.EcoTiendaApp)?.container
+                            if (container != null) {
+                                val addressDto = cl.uchile.dcc.mobile.ecotienda.data.network.dto.AddressDto(
+                                    street = shippingFormState.street,
+                                    streetNumber = shippingFormState.number,
+                                    apartment = shippingFormState.apartment.ifBlank { null },
+                                    commune = shippingFormState.commune,
+                                    region = "Región Metropolitana",
+                                    recipientName = fullName,
+                                    recipientPhone = "+56900000000",
+                                    isDefault = true
+                                )
+                                container.customerRepository.createAddress(addressDto)
+                                addresses = container.customerRepository.getAddresses()
+                            }
+                            saving = false
+                            isEditing = false
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth().height(52.dp),
+                    shape = RoundedCornerShape(26.dp),
+                ) {
+                    Text(if (saving) "Guardando..." else "Guardar dirección", fontWeight = FontWeight.Bold)
+                }
+                Spacer(Modifier.height(8.dp))
+                OutlinedButton(
+                    onClick = { isEditing = false },
+                    modifier = Modifier.fillMaxWidth().height(52.dp),
+                    shape = RoundedCornerShape(26.dp),
+                ) {
+                    Text("Cancelar")
+                }
             } else {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    for (addr in addresses) {
+                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    if (addresses.isEmpty()) {
                         Surface(
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(12.dp),
+                            shape = RoundedCornerShape(16.dp),
                             color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
                             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
                         ) {
-                            Column(modifier = Modifier.padding(14.dp)) {
+                            Column(
+                                modifier = Modifier.padding(20.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
                                 Text(
-                                    text = addr.label?.takeIf { it.isNotBlank() } ?: "Dirección principal",
+                                    text = "Dirección de envío",
                                     fontWeight = FontWeight.Bold,
-                                    fontSize = 15.sp,
-                                    color = MaterialTheme.colorScheme.onBackground
+                                    fontSize = 16.sp,
+                                    color = MaterialTheme.colorScheme.onBackground,
                                 )
-                                Spacer(Modifier.height(4.dp))
                                 Text(
-                                    text = "${addr.street} ${addr.streetNumber}${if (!addr.apartment.isNullOrBlank()) ", Depto ${addr.apartment}" else ""}, ${addr.commune}",
+                                    text = "Todavía no hay direcciones guardadas.",
                                     style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    textAlign = TextAlign.Center,
                                 )
-                                if (addr.recipientName.isNotBlank()) {
-                                    Text(
-                                        text = "Recibe: ${addr.recipientName} (${addr.recipientPhone})",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
+                                Button(
+                                    onClick = {
+                                        shippingFormState = ShippingFormState()
+                                        isEditing = true
+                                    },
+                                    shape = RoundedCornerShape(20.dp),
+                                ) {
+                                    Text("Agregar dirección")
                                 }
                             }
+                        }
+                    } else {
+                        Text(
+                            text = "Dirección de envío",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onBackground,
+                        )
+                        for (addr in addresses) {
+                            Surface(
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(16.dp),
+                                color = MaterialTheme.colorScheme.primaryContainer,
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                            ) {
+                                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            text = addr.label?.takeIf { it.isNotBlank() } ?: "Dirección principal",
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 16.sp,
+                                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                                        )
+                                        TextButton(
+                                            onClick = {
+                                                shippingFormState = ShippingFormState(
+                                                    commune = addr.commune,
+                                                    street = addr.street,
+                                                    number = addr.streetNumber,
+                                                    apartment = addr.apartment.orEmpty(),
+                                                )
+                                                isEditing = true
+                                            }
+                                        ) {
+                                            Text("Editar", fontWeight = FontWeight.Bold)
+                                        }
+                                    }
+                                    Text(
+                                        text = "${addr.street} ${addr.streetNumber}${if (!addr.apartment.isNullOrBlank()) ", Depto ${addr.apartment}" else ""}, ${addr.commune}",
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                                    )
+                                    if (addr.recipientName.isNotBlank()) {
+                                        Text(
+                                            text = "Recibe: ${addr.recipientName} (${addr.recipientPhone})",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                        Button(
+                            onClick = {
+                                shippingFormState = ShippingFormState()
+                                isEditing = true
+                            },
+                            modifier = Modifier.fillMaxWidth().height(50.dp),
+                            shape = RoundedCornerShape(25.dp),
+                        ) {
+                            Text("Agregar dirección", fontWeight = FontWeight.Bold)
                         }
                     }
                 }

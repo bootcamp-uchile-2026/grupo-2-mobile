@@ -12,6 +12,9 @@ import cl.uchile.dcc.mobile.ecotienda.data.database.User
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import com.google.gson.Gson
+import com.google.gson.reflect.TypeToken
+import cl.uchile.dcc.mobile.ecotienda.ui.screenstates.ConfirmedOrder
 
 object PreferencesKeys {
     val THEME_MOD = stringPreferencesKey("TemaActual")
@@ -34,7 +37,31 @@ class BuenOrigenDataRepository(
     private val value: SharedPreferences,
     private val context: Context
 ) {
+    private val gson = Gson()
     private val userDao = BuenOrigenDatabase.getInstance(context).userDAO
+
+    suspend fun cacheConfirmedOrders(orders: List<ConfirmedOrder>) {
+        val owner = config.data.first()[PreferencesKeys.USER_EMAIL]?.trim()?.lowercase()
+            ?.ifBlank { null }
+            ?: customerId()?.toString()
+            ?: "guest"
+        value.edit().putString("confirmed_orders_$owner", gson.toJson(orders)).apply()
+    }
+
+    suspend fun cachedConfirmedOrders(): List<ConfirmedOrder> {
+        val owner = config.data.first()[PreferencesKeys.USER_EMAIL]?.trim()?.lowercase()
+            ?.ifBlank { null }
+            ?: customerId()?.toString()
+            ?: "guest"
+        val json = value.getString("confirmed_orders_$owner", null) ?: return emptyList()
+        return try {
+            val type = object : TypeToken<List<ConfirmedOrder>>() {}.type
+            val orders: List<ConfirmedOrder>? = gson.fromJson(json, type)
+            orders ?: emptyList()
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
 
     val theme: Flow<String> = config.data
         .map { preferences ->
@@ -85,6 +112,22 @@ class BuenOrigenDataRepository(
     // ID del cliente
     suspend fun customerId(): Long? {
         return config.data.first()[PreferencesKeys.CUSTOMER_ID]?.toLongOrNull()
+    }
+
+    suspend fun cacheUserData(category: String, json: String) {
+        val owner = config.data.first()[PreferencesKeys.USER_EMAIL]?.trim()?.lowercase()
+            ?.ifBlank { null }
+            ?: customerId()?.toString()
+            ?: "guest"
+        value.edit().putString("customer_cache_${owner}_${category}", json).apply()
+    }
+
+    suspend fun cachedUserData(category: String): String? {
+        val owner = config.data.first()[PreferencesKeys.USER_EMAIL]?.trim()?.lowercase()
+            ?.ifBlank { null }
+            ?: customerId()?.toString()
+            ?: "guest"
+        return value.getString("customer_cache_${owner}_${category}", null)
     }
 
     // Loggeo, usuario y contraseña
