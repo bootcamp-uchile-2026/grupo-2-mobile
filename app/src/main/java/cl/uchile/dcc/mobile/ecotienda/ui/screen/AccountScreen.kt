@@ -6,7 +6,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -25,10 +24,14 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.LightMode
+import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material.icons.outlined.CardGiftcard
 import androidx.compose.material.icons.outlined.EnergySavingsLeaf
+import androidx.compose.material.icons.outlined.HelpOutline
+import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Place
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.ShoppingBag
 import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material3.Button
@@ -98,8 +101,6 @@ fun AccountScreen(
             orderCount = orderCount,
             reviewCount = reviewCount,
             greenPoints = greenPoints,
-            isDarkTheme = isDarkTheme,
-            onToggleTheme = onToggleTheme,
             onOpen = { sectionName = it.name },
         )
     } else {
@@ -123,8 +124,6 @@ private fun ProfileHome(
     orderCount: Int,
     reviewCount: Int,
     greenPoints: Int,
-    isDarkTheme: Boolean,
-    onToggleTheme: () -> Unit,
     onOpen: (ProfileSection) -> Unit,
 ) {
     val authState by authViewModel.state.collectAsState()
@@ -146,9 +145,9 @@ private fun ProfileHome(
             textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth(),
         )
-        Spacer(Modifier.height(18.dp))
+        Spacer(Modifier.height(22.dp))
         Surface(
-            modifier = Modifier.size(112.dp),
+            modifier = Modifier.size(120.dp),
             shape = CircleShape,
             color = MaterialTheme.colorScheme.surfaceVariant,
             border = BorderStroke(2.dp, MaterialTheme.colorScheme.primary),
@@ -162,33 +161,42 @@ private fun ProfileHome(
                 )
             }
         }
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(22.dp))
         Text(
             text = fullName,
             style = MaterialTheme.typography.titleLarge,
             color = MaterialTheme.colorScheme.onBackground,
             textAlign = TextAlign.Center,
         )
-        Spacer(Modifier.height(6.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(
-                imageVector = Icons.Outlined.EnergySavingsLeaf,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(16.dp),
-            )
-            Text(
-                text = " Tienes ${formatCount(greenPoints)} puntos verdes",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+        Spacer(Modifier.height(14.dp))
+        Surface(
+            shape = RoundedCornerShape(14.dp),
+            color = MaterialTheme.colorScheme.primaryContainer,
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 9.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.EnergySavingsLeaf,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(22.dp),
+                )
+                Text(
+                    text = "Tienes ${formatCount(greenPoints)} puntos verdes",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                )
+            }
         }
 
-        Spacer(Modifier.height(22.dp))
+        Spacer(Modifier.height(26.dp))
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(IntrinsicSize.Max),
+                .height(138.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             ProfileCard(
@@ -210,7 +218,7 @@ private fun ProfileHome(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(IntrinsicSize.Max),
+                .height(138.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             ProfileCard(
@@ -230,60 +238,11 @@ private fun ProfileHome(
         }
 
         Spacer(Modifier.height(22.dp))
-
-        // Opción directa para alternar tema claro / oscuro en la cuenta
-        Surface(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 4.dp),
-            shape = RoundedCornerShape(16.dp),
-            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Icon(
-                        imageVector = if (isDarkTheme) Icons.Filled.LightMode else Icons.Filled.DarkMode,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(24.dp)
-                    )
-                    Column {
-                        Text(
-                            text = "Modo oscuro",
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onBackground
-                        )
-                        Text(
-                            text = if (isDarkTheme) "Activado" else "Desactivado",
-                            fontSize = 13.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-                Switch(
-                    checked = isDarkTheme,
-                    onCheckedChange = { onToggleTheme() }
-                )
-            }
-        }
-
-        Spacer(Modifier.height(14.dp))
-        ProfileRow("Mensajes") { onOpen(ProfileSection.MESSAGES) }
-        ProfileRow("Notificaciones y Ofertas") { onOpen(ProfileSection.NOTIFICATIONS) }
-        ProfileRow("Perfil") { onOpen(ProfileSection.PROFILE) }
-        ProfileRow("Configuración de la aplicación") { onOpen(ProfileSection.SETTINGS) }
-        ProfileRow("Ayuda") { onOpen(ProfileSection.HELP) }
+        ProfileRow("Mensajes", Icons.Outlined.Email) { onOpen(ProfileSection.MESSAGES) }
+        ProfileRow("Notificaciones y Ofertas", Icons.Outlined.Notifications) { onOpen(ProfileSection.NOTIFICATIONS) }
+        ProfileRow("Perfil", Icons.Outlined.Person) { onOpen(ProfileSection.PROFILE) }
+        ProfileRow("Configuración de la aplicación", Icons.Outlined.Settings) { onOpen(ProfileSection.SETTINGS) }
+        ProfileRow("Ayuda", Icons.Outlined.HelpOutline) { onOpen(ProfileSection.HELP) }
         Spacer(Modifier.height(12.dp))
     }
 }
@@ -299,31 +258,33 @@ private fun ProfileCard(
     Surface(
         modifier = modifier.clickable(onClick = onClick),
         shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.primaryContainer,
+        color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
         Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(28.dp),
+                modifier = Modifier.size(26.dp),
             )
             Text(
                 text = title,
                 fontWeight = FontWeight.Bold,
-                fontSize = 16.sp,
-                lineHeight = 20.sp,
-                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                fontSize = 14.sp,
+                lineHeight = 18.sp,
+                color = MaterialTheme.colorScheme.primary,
             )
             if (!subtitle.isNullOrBlank()) {
                 Text(
                     text = subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontSize = 14.sp,
+                    color = MaterialTheme.colorScheme.onSurface,
                 )
             }
         }
@@ -333,6 +294,7 @@ private fun ProfileCard(
 @Composable
 private fun ProfileRow(
     label: String,
+    icon: ImageVector,
     onClick: () -> Unit,
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
@@ -343,16 +305,26 @@ private fun ProfileRow(
                 .padding(vertical = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier
+                    .padding(start = 22.dp, end = 8.dp)
+                    .size(18.dp),
+            )
             Text(
                 text = label,
                 modifier = Modifier.weight(1f),
-                color = MaterialTheme.colorScheme.onBackground,
-                fontSize = 16.sp,
+                color = MaterialTheme.colorScheme.primary,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.SemiBold,
             )
             Icon(
                 imageVector = Icons.Filled.ChevronRight,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(end = 18.dp),
             )
         }
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)

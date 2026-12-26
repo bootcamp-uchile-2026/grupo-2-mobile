@@ -412,6 +412,8 @@ fun EcoTiendaApp(
                         onTakePhoto = { navController.navigate(ScreenRoutes.PHOTOCOMP.route) },
                         onOpenCart = { navController.navigate(ScreenRoutes.CART.route) },
                         alreadyInCart = cartState.quantityOf(product.id) > 0,
+                        reviews = productDetailState.reviews,
+                        reviewsLoading = productDetailState.reviewsLoading,
                     )
                 }
             }

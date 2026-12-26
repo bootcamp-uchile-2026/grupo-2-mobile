@@ -40,3 +40,14 @@ data class ProductDetailDto(
     @SerializedName("primaryImageFileId") val primaryImageFileId: String? = null,
     @SerializedName("imageFileIds") val imageFileIds: List<String>? = null,
 )
+
+data class ProductReviewDto(
+    @SerializedName("id") val id: Long = 0,
+    @SerializedName("customerId") val customerId: Long = 0,
+    @SerializedName("productId") val productId: Long = 0,
+    @SerializedName("productName") val productName: String = "",
+    @SerializedName("rating") val rating: Int = 0,
+    @SerializedName("comment") val comment: String? = null,
+    @SerializedName("createdAt") val createdAt: String? = null,
+    @SerializedName("updatedAt") val updatedAt: String? = null,
+)

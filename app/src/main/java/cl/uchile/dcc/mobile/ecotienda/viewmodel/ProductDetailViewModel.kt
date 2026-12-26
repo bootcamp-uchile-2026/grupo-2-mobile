@@ -8,6 +8,7 @@ import cl.uchile.dcc.mobile.ecotienda.data.DefaultData
 import cl.uchile.dcc.mobile.ecotienda.data.database.BuenOrigenDatabase
 import cl.uchile.dcc.mobile.ecotienda.data.database.Product
 import cl.uchile.dcc.mobile.ecotienda.data.repository.ProductRepository
+import cl.uchile.dcc.mobile.ecotienda.data.network.ApiRepository
 import cl.uchile.dcc.mobile.ecotienda.ui.screenstates.ProductDetailUiState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -34,6 +35,7 @@ class ProductDetailViewModel(
             viewModelScope.launch {
                 val product = productRepository.getProductById(id) ?: DefaultData.Product.find { it.id == id }
                 _uiState.update { it.copy(product = product) }
+                loadReviews(id)
             }
         }
     }
@@ -44,6 +46,23 @@ class ProductDetailViewModel(
         viewModelScope.launch {
             val fresh = productRepository.getProductById(product.id) ?: return@launch
             _uiState.update { it.copy(product = fresh) }
+            loadReviews(product.id)
+        }
+    }
+
+    fun loadReviews(productId: String) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(reviewsLoading = true) }
+            val reviews = try {
+                ApiRepository.productApiService.getProductReviews(
+                    productId = productId,
+                    sortBy = "id",
+                    sortDirection = "DESC",
+                ).content
+            } catch (_: Exception) {
+                emptyList()
+            }
+            _uiState.update { it.copy(reviews = reviews, reviewsLoading = false) }
         }
     }
 

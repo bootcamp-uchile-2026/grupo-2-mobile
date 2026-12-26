@@ -29,6 +29,7 @@ private val lightScheme = lightColorScheme(
     onPrimary = onPrimaryLight,
     primaryContainer = primaryContainerLight,
     onPrimaryContainer = onPrimaryContainerLight,
+    inversePrimary = terracotta300,
     secondary = secondaryLight,
     onSecondary = onSecondaryLight,
     secondaryContainer = secondaryContainerLight,
@@ -43,10 +44,13 @@ private val lightScheme = lightColorScheme(
     onErrorContainer = onErrorContainerLight,
     background = backgroundLight,
     onBackground = onBackgroundLight,
+    inverseSurface = forest500,
+    inverseOnSurface = neutral0,
     surface = surfaceLight,
     onSurface = onSurfaceLight,
     surfaceVariant = surfaceVariantLight,
     onSurfaceVariant = onSurfaceVariantLight,
+    scrim = neutral900,
     outline = outlineLight,
     outlineVariant = outlineVariantLight,
 )
@@ -56,6 +60,7 @@ private val darkScheme = darkColorScheme(
     onPrimary = onPrimaryDark,
     primaryContainer = primaryContainerDark,
     onPrimaryContainer = onPrimaryContainerDark,
+    inversePrimary = terracotta600,
     secondary = secondaryDark,
     onSecondary = onSecondaryDark,
     secondaryContainer = secondaryContainerDark,
@@ -70,10 +75,13 @@ private val darkScheme = darkColorScheme(
     onErrorContainer = onErrorContainerDark,
     background = backgroundDark,
     onBackground = onBackgroundDark,
+    inverseSurface = honey50,
+    inverseOnSurface = forest500,
     surface = surfaceDark,
     onSurface = onSurfaceDark,
     surfaceVariant = surfaceVariantDark,
     onSurfaceVariant = onSurfaceVariantDark,
+    scrim = neutral900,
     outline = outlineDark,
     outlineVariant = outlineVariantDark,
 )
@@ -138,7 +146,7 @@ fun EcoTiendaTheme(
     if (!view.isInEditMode) {
         SideEffect {
             val window = (view.context as Activity).window
-            window.statusBarColor = colorScheme.primary.toArgb()
+            window.statusBarColor = (if (darkTheme) backgroundDark else backgroundLight).toArgb()
             WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = !darkTheme
         }
     }
