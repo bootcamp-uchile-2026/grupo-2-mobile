@@ -74,31 +74,66 @@ fun OrderDto.toConfirmedOrder(): ConfirmedOrder {
             .joinToString(", ")
     } ?: "Dirección predeterminada"
 
+    val lineTotal = items.sumOf { item ->
+        when {
+            item.subtotal > 0 -> item.subtotal
+            item.total > 0 -> item.total
+            item.unitPrice > 0 && item.quantity > 0 -> item.unitPrice * item.quantity
+            else -> 0
+        }
+    }
+    val articlesTotal = when {
+        lineTotal > 0 -> lineTotal
+        subtotal > 0 -> subtotal
+        else -> total
+    }
+    val storeDiscount = if (total > 0 && articlesTotal + shippingCost > total) {
+        articlesTotal + shippingCost - total
+    } else {
+        0
+    }
+
     return ConfirmedOrder(
         orderNumber = "BO-${id.toString().padStart(6, '0')}",
         items = items.map { item ->
+            val unitPrice = when {
+                item.unitPrice > 0 -> item.unitPrice
+                item.quantity > 0 && item.subtotal > 0 -> item.subtotal / item.quantity
+                item.quantity > 0 && item.total > 0 -> item.total / item.quantity
+                else -> 0
+            }
             CartItem(
                 productId = item.productId.toString(),
                 productName = item.productName,
-                price = item.unitPrice,
+                price = unitPrice,
                 imageUrl = "",
                 producerID = "",
                 productProducer = "",
                 quantity = item.quantity
             )
         },
-        productTotal = subtotal,
-        storeDiscount = 0,
+        productTotal = articlesTotal,
+        storeDiscount = storeDiscount,
         couponDiscount = 0,
         greenPointsUsed = 0,
         greenPointsEarned = 0,
         shippingCost = shippingCost,
         total = total,
-        paymentMethod = paymentMethod.ifBlank { "Webpay" },
-        paymentDetail = "Pago confirmado",
+        paymentMethod = paymentMethod.ifBlank { "webpay" },
+        paymentDetail = friendlyPayment(paymentMethod),
         deliveryAddress = addressStr,
         shippingLabel = "Despacho a domicilio",
         createdAt = createdAt ?: "Recién",
-        status = status.ifBlank { "En preparación" }
+        status = status.ifBlank { "PENDING" }
     )
+}
+
+private fun friendlyPayment(method: String): String {
+    return when (method.trim().lowercase()) {
+        "", "webpay" -> "Webpay"
+        "paypal" -> "PayPal"
+        else -> method.replaceFirstChar { char ->
+            if (char.isLowerCase()) char.titlecase(java.util.Locale.forLanguageTag("es-CL")) else char.toString()
+        }
+    }
 }

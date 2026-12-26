@@ -58,6 +58,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import cl.uchile.dcc.mobile.ecotienda.data.database.Producer
+import cl.uchile.dcc.mobile.ecotienda.data.database.Product
 import cl.uchile.dcc.mobile.ecotienda.ui.component.ShippingForm
 import cl.uchile.dcc.mobile.ecotienda.ui.screenstates.ShippingFormState
 import kotlinx.coroutines.launch
@@ -84,18 +86,26 @@ fun AccountScreen(
     authViewModel: AuthViewModel,
     onLogout: () -> Unit,
     orders: List<ConfirmedOrder> = emptyList(),
+    productsById: Map<String, Product> = emptyMap(),
+    producers: List<Producer> = emptyList(),
     orderCount: Int = orders.size,
     reviewCount: Int = 0,
     greenPoints: Int = 0,
     isDarkTheme: Boolean = false,
     onToggleTheme: () -> Unit = {},
+    onReorder: (ConfirmedOrder) -> Unit = {},
+    onSendMessage: () -> Unit = {},
+    onVisitProducer: (String) -> Unit = {},
+    onNotify: (String) -> Unit = {},
 ) {
     var sectionName by rememberSaveable { mutableStateOf<String?>(null) }
     val section = sectionName?.let { name -> ProfileSection.entries.firstOrNull { it.name == name } }
-    BackHandler(enabled = section != null) { sectionName = null }
+    BackHandler(enabled = section != null && section != ProfileSection.ORDERS) {
+        sectionName = null
+    }
 
-    if (section == null) {
-        ProfileHome(
+    when (section) {
+        null -> ProfileHome(
             modifier = modifier,
             authViewModel = authViewModel,
             orderCount = orderCount,
@@ -103,11 +113,20 @@ fun AccountScreen(
             greenPoints = greenPoints,
             onOpen = { sectionName = it.name },
         )
-    } else {
-        ProfileSectionScreen(
+        ProfileSection.ORDERS -> PurchaseHistoryFlow(
+            modifier = modifier,
+            orders = orders,
+            productsById = productsById,
+            producers = producers,
+            onBack = { sectionName = null },
+            onReorder = onReorder,
+            onSendMessage = onSendMessage,
+            onVisitProducer = onVisitProducer,
+            onNotify = onNotify,
+        )
+        else -> ProfileSectionScreen(
             modifier = modifier,
             section = section,
-            orders = orders,
             authViewModel = authViewModel,
             isDarkTheme = isDarkTheme,
             onToggleTheme = onToggleTheme,
@@ -335,7 +354,6 @@ private fun ProfileRow(
 private fun ProfileSectionScreen(
     modifier: Modifier,
     section: ProfileSection,
-    orders: List<ConfirmedOrder>,
     authViewModel: AuthViewModel,
     isDarkTheme: Boolean,
     onToggleTheme: () -> Unit,
@@ -396,9 +414,7 @@ private fun ProfileSectionScreen(
             color = MaterialTheme.colorScheme.onBackground,
         )
         Spacer(Modifier.height(16.dp))
-        if (section == ProfileSection.ORDERS) {
-            OrdersListContent(orders = orders)
-        } else if (section == ProfileSection.ADDRESSES) {
+        if (section == ProfileSection.ADDRESSES) {
             var isEditing by remember { mutableStateOf(false) }
             var shippingFormState by remember { mutableStateOf(ShippingFormState()) }
             val scope = rememberCoroutineScope()

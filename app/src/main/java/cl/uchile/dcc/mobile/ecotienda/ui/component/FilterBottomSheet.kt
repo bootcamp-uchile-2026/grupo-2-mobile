@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -30,6 +31,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -46,14 +48,20 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import cl.uchile.dcc.mobile.ecotienda.ui.screenstates.ProductFilter
 import cl.uchile.dcc.mobile.ecotienda.ui.theme.CustomBrandTitleStyle
+import cl.uchile.dcc.mobile.ecotienda.ui.theme.forest500
+import cl.uchile.dcc.mobile.ecotienda.ui.theme.outlineVariantLight
 
 private val sortOptions = listOf(
     "Ordenar por...",
@@ -154,19 +162,21 @@ fun FilterBottomSheet(
                 .padding(bottom = 32.dp)
                 .verticalScroll(rememberScrollState())
         ) {
-            // Encabezado con Filtro y Limpiar ✕
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+            // Encabezado: Filtro centrado y × Limpiar a la derecha
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 4.dp, bottom = 14.dp),
+                contentAlignment = Alignment.Center,
             ) {
                 Text(
                     text = "Filtro",
                     style = CustomBrandTitleStyle.copy(
-                        fontSize = 28.sp,
-                        lineHeight = 32.sp,
-                        color = Color.Black
-                    )
+                        fontSize = 32.sp,
+                        lineHeight = 36.sp,
+                        color = Color.Black,
+                    ),
+                    textAlign = TextAlign.Center,
                 )
 
                 TextButton(
@@ -179,18 +189,34 @@ fun FilterBottomSheet(
                         size = null
                         colors = emptySet()
                         material = null
-                    }
+                    },
+                    modifier = Modifier.align(Alignment.CenterEnd),
+                    contentPadding = PaddingValues(
+                        horizontal = 4.dp,
+                        vertical = 4.dp,
+                    ),
                 ) {
                     Text(
-                        text = "Limpiar ✕",
-                        color = Color.Black,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Medium
+                        text = "×",
+                        color = forest500,
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Medium,
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = "Limpiar",
+                        color = forest500,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Medium,
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            HorizontalDivider(
+                modifier = Modifier.padding(bottom = 18.dp),
+                thickness = 1.dp,
+                color = outlineVariantLight,
+            )
 
             if (!isClothingFlow) {
                 // 1. Ordenar por...
@@ -557,6 +583,7 @@ fun FilterBottomSheet(
             Spacer(modifier = Modifier.height(28.dp))
 
             // Botón Aplicar filtros terracota
+            val applyButtonShape = RoundedCornerShape(26.dp)
             Button(
                 onClick = {
                     onApplyFilter(
@@ -574,8 +601,24 @@ fun FilterBottomSheet(
                 },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(48.dp),
-                shape = RoundedCornerShape(24.dp),
+                    .padding(horizontal = 28.dp)
+                    .height(52.dp)
+                    .dropShadow(
+                        shape = applyButtonShape,
+                        shadow = Shadow(
+                            radius = 12.dp,
+                            spread = 0.dp,
+                            color = Color(0xFF8E412E).copy(alpha = 0.32f),
+                            offset = DpOffset(x = 0.dp, y = 6.dp),
+                        ),
+                    ),
+                shape = applyButtonShape,
+                elevation = ButtonDefaults.buttonElevation(
+                    defaultElevation = 0.dp,
+                    pressedElevation = 0.dp,
+                    focusedElevation = 0.dp,
+                    hoveredElevation = 0.dp,
+                ),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = Color(0xFF8E412E),
                     contentColor = Color.White
@@ -587,6 +630,8 @@ fun FilterBottomSheet(
                     fontSize = 16.sp
                 )
             }
+
+            Spacer(modifier = Modifier.height(12.dp))
         }
     }
 }

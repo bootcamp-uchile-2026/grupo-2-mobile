@@ -5,6 +5,8 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.material3.SnackbarHostState
+import cl.uchile.dcc.mobile.ecotienda.data.database.Producer
+import cl.uchile.dcc.mobile.ecotienda.data.database.Product
 import cl.uchile.dcc.mobile.ecotienda.ui.screenstates.ConfirmedOrder
 import cl.uchile.dcc.mobile.ecotienda.viewmodel.AuthViewModel
 
@@ -20,9 +22,15 @@ fun AccountGate(
     onLogout: () -> Unit,
     onSignUp: () -> Unit,
     orders: List<ConfirmedOrder> = emptyList(),
+    productsById: Map<String, Product> = emptyMap(),
+    producers: List<Producer> = emptyList(),
     greenPoints: Int = 0,
     isDarkTheme: Boolean = false,
-    onToggleTheme: () -> Unit = {}
+    onToggleTheme: () -> Unit = {},
+    onReorder: (ConfirmedOrder) -> Unit = {},
+    onSendMessage: () -> Unit = {},
+    onVisitProducer: (String) -> Unit = {},
+    onNotify: (String) -> Unit = {},
 ) {
     val authState by authViewModel.state.collectAsState()
     val hasSession = authState.isLoggedIn || authState.isGuest
@@ -54,10 +62,16 @@ fun AccountGate(
             modifier = modifier,
             authViewModel = authViewModel,
             orders = orders,
+            productsById = productsById,
+            producers = producers,
             orderCount = orders.size,
             greenPoints = greenPoints,
             isDarkTheme = isDarkTheme,
             onToggleTheme = onToggleTheme,
+            onReorder = onReorder,
+            onSendMessage = onSendMessage,
+            onVisitProducer = onVisitProducer,
+            onNotify = onNotify,
             onLogout = {
                 authViewModel.logout()
                 onLogout()

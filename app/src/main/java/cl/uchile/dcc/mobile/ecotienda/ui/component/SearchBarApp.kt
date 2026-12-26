@@ -176,7 +176,7 @@ fun NotificationIconButton(
                 painter = painterResource(if (count > 0) R.drawable.bell_not else R.drawable.bell),
                 contentDescription = "Notificaciones",
                 tint = tint,
-                modifier = Modifier.size(28.dp)
+                modifier = Modifier.size(22.dp)
             )
             if (count > 0) {
                 Box(

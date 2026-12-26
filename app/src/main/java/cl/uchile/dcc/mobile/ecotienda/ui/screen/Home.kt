@@ -96,9 +96,10 @@ import androidx.compose.ui.unit.DpOffset
 
 private data class BannerSlide(
     val title: String,
-    val subtitle: String,
+    val subtitle: String?,
     val buttonText: String,
-    val backgroundColor: Color,
+    val imageRes: Int,
+    val textOnRight: Boolean = false,
 )
 
 data class CategoryGridItem(
@@ -584,35 +585,27 @@ private fun ParaTiTabContent(
     onToggleFavorite: (Product) -> Unit = {},
     recentProductIds: List<String> = emptyList(),
 ) {
-    // Banners tipo carrusel sin foto, solo fondo suave, texto y botón según requerimiento
     val banners = remember {
         listOf(
             BannerSlide(
                 title = "Envíos a todo\nChile",
-                subtitle = "Recibe tus productos sustentables en la puerta de tu hogar",
+                subtitle = "¡Recibe tus productos sustentables en la puerta de tu hogar!",
                 buttonText = "Conocer más",
-                backgroundColor = Color(0xFFD6DEC9) // Verde salvia suave del mockup
-            ),
-            // Banner para
-            BannerSlide(
-                title = "Compara\ncon Buen Origen",
-                subtitle = "Haz click en la camara en nuestros productos y ve las diferencias",
-                buttonText = "Descubrir",
-                backgroundColor = Color(0xFFE5DDD0) // Puedes cambiar el color de fondo
-            ),
-
-            BannerSlide(
-                title = "Productos\nLocales",
-                subtitle = "Apoya a pequeños emprendedores y productores de Chile",
-                buttonText = "Explorar",
-                backgroundColor = Color(0xFFDFD6C7) // Tono tierra suave
+                imageRes = R.drawable.banner1,
             ),
             BannerSlide(
-                title = "Huella\nVerde",
-                subtitle = "Acumula puntos en cada compra y canjea recompensas",
-                buttonText = "Ver puntos",
-                backgroundColor = Color(0xFFCAD7C8) // Eucalipto suave
-            )
+                title = "Todo café\n25% dcto.",
+                subtitle = "Promoción válida hasta el 27 de Diciembre 2026*",
+                buttonText = "Comprar ahora",
+                imageRes = R.drawable.banner2,
+                textOnRight = true,
+            ),
+            BannerSlide(
+                title = "Poleras de\nalgodón\norgánico",
+                subtitle = null,
+                buttonText = "Comprar ahora",
+                imageRes = R.drawable.banner3,
+            ),
         )
     }
 
@@ -666,74 +659,76 @@ private fun ParaTiTabContent(
                         .fillMaxWidth()
                         .height(195.dp),
                     shape = RoundedCornerShape(24.dp),
-                    colors = CardDefaults.cardColors(containerColor = banner.backgroundColor),
+                    colors = CardDefaults.cardColors(containerColor = Color.Transparent),
                     elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
                 ) {
-                    Column(
+                    Box(
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(horizontal = 20.dp, vertical = 18.dp),
-                        verticalArrangement = Arrangement.SpaceBetween
+                            .clip(RoundedCornerShape(24.dp)),
                     ) {
-                        // Encabezado del banner: logo_solo + Buen Origen
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Image(
-                                painter = painterResource(id = R.drawable.logo_solo),
-                                contentDescription = "Logo Buen Origen",
-                                modifier = Modifier.size(20.dp)
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = "Buen Origen",
-                                style = CustomBrandTitleStyle.copy(
-                                    fontSize = 14.sp,
-                                    lineHeight = 16.sp,
-                                    color = MaterialTheme.colorScheme.secondary
+                        Image(
+                            painter = painterResource(banner.imageRes),
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth(if (banner.textOnRight) 0.56f else 0.58f)
+                                .align(
+                                    if (banner.textOnRight) Alignment.CenterEnd else Alignment.CenterStart
                                 )
-                            )
-                        }
-
-                        // Título y subtítulo
-                        Column {
+                                .padding(
+                                    start = if (banner.textOnRight) 0.dp else 14.dp,
+                                    end = if (banner.textOnRight) 14.dp else 0.dp,
+                                    top = 12.dp,
+                                    bottom = 12.dp,
+                                ),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
                             Text(
                                 text = banner.title,
                                 style = CustomBrandTitleStyle.copy(
-                                    fontSize = 26.sp,
-                                    lineHeight = 28.sp,
-                                    color = Color(0xFF1C3224),
+                                    fontSize = 24.sp,
+                                    lineHeight = 27.sp,
+                                    color = MaterialTheme.colorScheme.secondary,
                                     fontWeight = FontWeight.Bold
-                                )
-                            )
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text(
-                                text = banner.subtitle,
-                                style = MaterialTheme.typography.bodySmall.copy(
-                                    fontSize = 11.sp,
-                                    lineHeight = 14.sp,
-                                    color = Color(0xFF2C3E2F)
                                 ),
-                                maxLines = 2
                             )
-                        }
-
-                        // Botón terracota redondeado
-                        Button(
-                            onClick = { onSeeMoreProductsClick() },
-                            shape = RoundedCornerShape(20.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = Color(0xFF8E412E),
-                                contentColor = Color.White
-                            ),
-                            contentPadding = PaddingValues(horizontal = 22.dp, vertical = 8.dp),
-                            modifier = Modifier.height(36.dp)
-                        ) {
-                            Text(
-                                text = banner.buttonText,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 13.sp
-                            )
+                            banner.subtitle?.let { subtitle ->
+                                Text(
+                                    text = subtitle,
+                                    style = MaterialTheme.typography.bodySmall.copy(
+                                        fontSize = 12.sp,
+                                        lineHeight = 15.sp,
+                                        color = MaterialTheme.colorScheme.secondary,
+                                    ),
+                                )
+                            }
+                            Button(
+                                onClick = { onSeeMoreProductsClick() },
+                                shape = RoundedCornerShape(50.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = MaterialTheme.colorScheme.primary,
+                                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                                ),
+                                elevation = ButtonDefaults.buttonElevation(
+                                    defaultElevation = 4.dp,
+                                    pressedElevation = 2.dp,
+                                ),
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(42.dp),
+                            ) {
+                                Text(
+                                    text = banner.buttonText,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 14.sp,
+                                    maxLines = 1,
+                                )
+                            }
                         }
                     }
                 }
@@ -752,9 +747,11 @@ private fun ParaTiTabContent(
                             .size(if (pagerState.currentPage == index) 8.dp else 6.dp)
                             .clip(CircleShape)
                             .background(
-                                if (pagerState.currentPage == index) Color(0xFF1C3224) else Color.Gray.copy(
-                                    alpha = 0.4f
-                                )
+                                if (pagerState.currentPage == index) {
+                                    MaterialTheme.colorScheme.secondary
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
+                                }
                             )
                     )
                 }

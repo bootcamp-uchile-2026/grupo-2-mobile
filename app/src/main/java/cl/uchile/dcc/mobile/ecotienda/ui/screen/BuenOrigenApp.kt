@@ -49,6 +49,7 @@ import cl.uchile.dcc.mobile.ecotienda.data.database.Product
 import cl.uchile.dcc.mobile.ecotienda.data.network.dto.toConfirmedOrder
 import cl.uchile.dcc.mobile.ecotienda.data.repository.CartRepository
 import cl.uchile.dcc.mobile.ecotienda.ui.component.BottomNavigationBar
+import cl.uchile.dcc.mobile.ecotienda.ui.screenstates.ConfirmedOrder
 import cl.uchile.dcc.mobile.ecotienda.ui.component.FilterBottomSheet
 import cl.uchile.dcc.mobile.ecotienda.ui.component.NotificationIconButton
 import cl.uchile.dcc.mobile.ecotienda.ui.theme.CustomBrandTitleStyle
@@ -209,6 +210,35 @@ fun EcoTiendaApp(
                 else "Eliminado de favoritos: ${product.productName}"
             )
         }
+    }
+
+    fun reorderOrder(order: ConfirmedOrder) {
+        val enriched = order.withCatalog(productsById)
+        var added = 0
+        enriched.items.forEach { item ->
+            val product = productsById[item.productId] ?: return@forEach
+            val result = cartViewModel.addToCart(product, item.quantity)
+            if (result != CartAddResult.NO_STOCK) added += 1
+        }
+        scope.launch {
+            snackbarHostState.showSnackbar(
+                if (added > 0) "Productos agregados al carrito" else "Esos productos ya no están en el catálogo",
+            )
+        }
+    }
+
+    fun notifyPurchase(message: String) {
+        scope.launch { snackbarHostState.showSnackbar(message) }
+    }
+
+    fun visitOrderProducer(producerId: String) {
+        val producer = catalogProducers.firstOrNull { it.id == producerId }
+        if (producer == null) {
+            notifyPurchase("No encontramos la tienda de este pedido.")
+            return
+        }
+        producerViewModel.selectProducer(producer)
+        navController.navigate(ScreenRoutes.PRODUCERPAGE.route)
     }
 
     // Fake loading y carga de productos y productores
@@ -464,7 +494,13 @@ fun EcoTiendaApp(
                             popUpTo(0) { inclusive = true }
                         }
                     },
-                    onSignUp = { navController.navigate(ScreenRoutes.SIGNUP.route) }
+                    onSignUp = { navController.navigate(ScreenRoutes.SIGNUP.route) },
+                    productsById = productsById,
+                    producers = catalogProducers,
+                    onReorder = { reorderOrder(it) },
+                    onSendMessage = { notifyPurchase("Pronto podrás enviar mensajes a la tienda.") },
+                    onVisitProducer = { visitOrderProducer(it) },
+                    onNotify = { notifyPurchase(it) },
                 )
             }
 
@@ -491,15 +527,27 @@ fun EcoTiendaApp(
                         }
                     },
                     onLogout = {},
-                    onSignUp = { navController.navigate(ScreenRoutes.SIGNUP.route) }
+                    onSignUp = { navController.navigate(ScreenRoutes.SIGNUP.route) },
+                    productsById = productsById,
+                    producers = catalogProducers,
+                    onReorder = { reorderOrder(it) },
+                    onSendMessage = { notifyPurchase("Pronto podrás enviar mensajes a la tienda.") },
+                    onVisitProducer = { visitOrderProducer(it) },
+                    onNotify = { notifyPurchase(it) },
                 )
             }
 
             composable(ScreenRoutes.ORDERS.route) {
-                OrdersScreen(
+                PurchaseHistoryFlow(
                     modifier = Modifier.padding(innerPadding),
                     orders = cartCheckoutState.completedOrders,
+                    productsById = productsById,
+                    producers = catalogProducers,
                     onBack = { navController.popBackStack() },
+                    onReorder = { reorderOrder(it) },
+                    onSendMessage = { notifyPurchase("Pronto podrás enviar mensajes a la tienda.") },
+                    onVisitProducer = { visitOrderProducer(it) },
+                    onNotify = { notifyPurchase(it) },
                 )
             }
             composable(ScreenRoutes.ADDRESS_MANAGEMENT.route) {
