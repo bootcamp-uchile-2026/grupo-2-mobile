@@ -82,6 +82,7 @@ import cl.uchile.dcc.mobile.ecotienda.ui.component.BlogPreviewSection
 import cl.uchile.dcc.mobile.ecotienda.ui.component.HomeSearchRow
 import cl.uchile.dcc.mobile.ecotienda.ui.component.ProducerEmprendedorCard
 import cl.uchile.dcc.mobile.ecotienda.ui.theme.CustomBrandTitleStyle
+import cl.uchile.dcc.mobile.ecotienda.ui.theme.success500
 import cl.uchile.dcc.mobile.ecotienda.utils.formatAsCurrency
 import cl.uchile.dcc.mobile.ecotienda.viewmodel.AuthViewModel
 import cl.uchile.dcc.mobile.ecotienda.viewmodel.SearchViewModel
@@ -202,16 +203,16 @@ fun HomeEcoTienda(
                     val isSelected = selectedTabIndex == index
                     val labelColor by animateColorAsState(
                         targetValue = if (isSelected) {
-                            MaterialTheme.colorScheme.secondary
-                        } else {
                             MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.secondary
                         },
                         animationSpec = tween(durationMillis = 200),
                         label = "tabLabel",
                     )
                     val indicatorColor by animateColorAsState(
                         targetValue = if (isSelected) {
-                            MaterialTheme.colorScheme.secondary
+                            MaterialTheme.colorScheme.primary
                         } else {
                             Color.Transparent
                         },
@@ -689,7 +690,7 @@ private fun ParaTiTabContent(
                                 style = CustomBrandTitleStyle.copy(
                                     fontSize = 14.sp,
                                     lineHeight = 16.sp,
-                                    color = Color(0xFF1C3224)
+                                    color = MaterialTheme.colorScheme.secondary
                                 )
                             )
                         }
@@ -981,7 +982,7 @@ fun ProductCompactCard(
     val inStock = product.available && product.stock > 0
     val actionColor = when {
         !inStock -> MaterialTheme.colorScheme.surfaceVariant
-        else -> MaterialTheme.colorScheme.secondary
+        else -> MaterialTheme.colorScheme.primary
     }
     val actionIcon = when {
         !inStock -> R.drawable.bell
@@ -990,7 +991,7 @@ fun ProductCompactCard(
     }
     val actionTint = when {
         !inStock -> MaterialTheme.colorScheme.onSurfaceVariant
-        else -> MaterialTheme.colorScheme.onSecondary
+        else -> MaterialTheme.colorScheme.onPrimary
     }
     val actionDescription = when {
         !inStock -> "Fuera de stock"
@@ -1053,9 +1054,9 @@ fun ProductCompactCard(
                             "Agregar a favoritos"
                         },
                         tint = if (isFavorite) {
-                            MaterialTheme.colorScheme.primary
+                            success500
                         } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
+                            MaterialTheme.colorScheme.secondary
                         },
                         modifier = Modifier.size(22.dp),
                     )
@@ -1066,6 +1067,16 @@ fun ProductCompactCard(
                         .align(Alignment.BottomEnd)
                         .padding(8.dp)
                         .size(36.dp)
+                        // La sombra del icono
+                        .dropShadow(
+                            shape = CircleShape,
+                            shadow = Shadow(
+                                radius = 4.dp,
+                                spread = 0.dp,
+                                color = Color.Black.copy(alpha = 0.5f),
+                                offset = DpOffset(x = 0.dp, y = 4.dp),
+                            ),
+                        )
                         .clip(CircleShape)
                         .background(actionColor)
                         .clickable(enabled = inStock && !inCart) { onAgregarClick() },
@@ -1076,6 +1087,7 @@ fun ProductCompactCard(
                         contentDescription = actionDescription,
                         tint = actionTint,
                         modifier = Modifier.size(18.dp),
+
                     )
                 }
             }
@@ -1132,7 +1144,7 @@ fun ProductCompactCard(
                         Icon(
                             imageVector = PhosphorIcons.Fill.StarFill,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurface,
+                            tint = MaterialTheme.colorScheme.tertiary,
                             modifier = Modifier.size(12.dp),
                         )
                     }

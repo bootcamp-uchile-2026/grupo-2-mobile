@@ -103,7 +103,7 @@ fun SearchStaticBar(
                     Icon(
                         imageVector = Icons.Default.Close,
                         contentDescription = "Limpiar texto",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        tint = Color.Unspecified,
                         modifier = Modifier.size(16.dp)
                     )
                 }
@@ -117,7 +117,7 @@ fun SearchStaticBar(
                     Icon(
                         painter = painterResource(R.drawable.filter),
                         contentDescription = "Filtrar",
-                        tint = MaterialTheme.colorScheme.onSurface,
+                        tint = Color.Unspecified,
                         modifier = Modifier.size(20.dp)
                     )
                 }
@@ -153,7 +153,7 @@ fun HomeSearchRow(
             Icon(
                 painter = painterResource(R.drawable.filter),
                 contentDescription = "Filtrar",
-                tint = MaterialTheme.colorScheme.primary,
+                tint = MaterialTheme.colorScheme.secondary,
                 modifier = Modifier.size(26.dp),
             )
         }
@@ -164,8 +164,8 @@ fun HomeSearchRow(
 fun NotificationIconButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    count: Int = 1,
-    tint: Color = MaterialTheme.colorScheme.onSurface,
+    count: Int = 0,
+    tint: Color = Color.Unspecified,
 ) {
     IconButton(
         onClick = onClick,
@@ -183,12 +183,12 @@ fun NotificationIconButton(
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
                         .size(16.dp)
-                        .background(MaterialTheme.colorScheme.primary, CircleShape),
+                        .background(MaterialTheme.colorScheme.secondary, CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
                         text = if (count > 9) "9+" else count.toString(),
-                        color = MaterialTheme.colorScheme.onPrimary,
+                        color = MaterialTheme.colorScheme.onSecondary,
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
                         lineHeight = 10.sp

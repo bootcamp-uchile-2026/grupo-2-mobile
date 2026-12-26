@@ -92,7 +92,7 @@ fun BottomNavigationBar(
             .padding(bottom = 10.dp)
             .navigationBarsPadding(),
         shape = RoundedCornerShape(40.dp),
-        color = MaterialTheme.colorScheme.primaryContainer,
+        color = MaterialTheme.colorScheme.secondaryContainer,
         shadowElevation = 1.dp,
         tonalElevation = 0.dp,
     ) {
@@ -114,7 +114,7 @@ fun BottomNavigationBar(
                             if (selected) {
                                 MaterialTheme.colorScheme.surface
                             } else {
-                                MaterialTheme.colorScheme.primaryContainer
+                                MaterialTheme.colorScheme.secondaryContainer
                             }
                         )
                         .clickable(role = Role.Tab) { onNavigateTo(destination.route) }
@@ -153,12 +153,12 @@ fun BottomNavigationBar(
                                     .align(Alignment.TopEnd)
                                     .offset(x = 8.dp, y = (12).dp)
                                     .size(16.dp)
-                                    .background(MaterialTheme.colorScheme.primary, CircleShape),
+                                    .background(MaterialTheme.colorScheme.secondary, CircleShape),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Text(
                                     text = if (cartCount > 9) "9+" else cartCount.toString(),
-                                    color = MaterialTheme.colorScheme.onPrimary,
+                                    color = MaterialTheme.colorScheme.onSecondary,
                                     fontSize = 9.sp,
                                     fontWeight = FontWeight.Bold,
                                     lineHeight = 9.sp,

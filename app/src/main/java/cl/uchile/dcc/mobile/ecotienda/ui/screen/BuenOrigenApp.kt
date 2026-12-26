@@ -35,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -250,23 +251,21 @@ fun EcoTiendaApp(
                                 contentDescription = "Logo Buen Origen",
                                 modifier = Modifier.size(36.dp)
                             )
-                            Spacer(modifier = Modifier.width(10.dp))
                             Text(
                                 text = "Buen Origen",
-                                style = CustomBrandTitleStyle.copy(
-                                    fontSize = 26.sp,
-                                    lineHeight = 30.sp,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
+                                style = MaterialTheme.typography.titleMedium.copy(
+                                    fontWeight = FontWeight.SemiBold
+                                ),
+                                color = MaterialTheme.colorScheme.secondary
                             )
                         }
                         NotificationIconButton(
-                            count = 1,
-                            tint = MaterialTheme.colorScheme.primary,
+                            count = 0,
+                            tint = MaterialTheme.colorScheme.secondary,
                             onClick = {
                                 scope.launch {
                                     snackbarHostState.showSnackbar(
-                                        "Tienes 1 notificación nueva: ¡Envíos gratis en tu primera compra!"
+                                        "Notificaciones: ¡Envíos gratis en tu primera compra!"
                                     )
                                 }
                             }
