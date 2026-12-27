@@ -2,6 +2,7 @@ package cl.uchile.dcc.mobile.ecotienda.data.network
 
 import cl.uchile.dcc.mobile.ecotienda.data.network.dto.PageDto
 import cl.uchile.dcc.mobile.ecotienda.data.network.dto.ProductDetailDto
+import cl.uchile.dcc.mobile.ecotienda.data.network.dto.ProductGreenFootprintDto
 import cl.uchile.dcc.mobile.ecotienda.data.network.dto.ProductListDto
 import cl.uchile.dcc.mobile.ecotienda.data.network.dto.ProductReviewDto
 import retrofit2.http.GET
@@ -18,6 +19,11 @@ interface ProductApiService {
 
     @GET("products/{id}")
     suspend fun getProductById(@Path("id") id: String): ProductDetailDto
+
+    @GET("products/{productId}/green-footprint")
+    suspend fun getGreenFootprint(
+        @Path("productId") productId: String,
+    ): ProductGreenFootprintDto
 
     @GET("products")
     suspend fun searchProducts(

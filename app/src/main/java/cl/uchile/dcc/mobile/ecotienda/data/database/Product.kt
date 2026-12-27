@@ -35,4 +35,13 @@ data class Product(
     var listPrice: Int = 0,
     @ColumnInfo(name = "discount_percentage")
     var discountPercentage: Int = 0,
-)
+    @ColumnInfo(name = "sustainability_labels")
+    var sustainabilityLabels: String = "",
+) {
+    fun sustainabilityTagNames(): List<String> =
+        sustainabilityLabels
+            .split('|')
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .distinct()
+}

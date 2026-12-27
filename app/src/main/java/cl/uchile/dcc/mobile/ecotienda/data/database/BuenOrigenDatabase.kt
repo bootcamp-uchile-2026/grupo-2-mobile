@@ -10,7 +10,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
     entities = [Product::class, Producer::class, User::class, CartItem::class],
-    version = 3,
+    version = 4,
     exportSchema = false
 )
 
@@ -36,6 +36,14 @@ abstract class BuenOrigenDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_3_TO_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "ALTER TABLE product_registry ADD COLUMN sustainability_labels TEXT NOT NULL DEFAULT ''"
+                )
+            }
+        }
+
         @Volatile
         private var INSTANCE: BuenOrigenDatabase? = null
 
@@ -46,7 +54,7 @@ abstract class BuenOrigenDatabase : RoomDatabase() {
                     BuenOrigenDatabase::class.java,
                     "buen_origen_database"
                 )
-                    .addMigrations(MIGRATION_1_TO_2, MIGRATION_2_TO_3)
+                    .addMigrations(MIGRATION_1_TO_2, MIGRATION_2_TO_3, MIGRATION_3_TO_4)
                     .build()
                 INSTANCE = instance
                 instance

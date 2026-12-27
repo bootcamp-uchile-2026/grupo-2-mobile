@@ -41,6 +41,20 @@ data class ProductDetailDto(
     @SerializedName("imageFileIds") val imageFileIds: List<String>? = null,
 )
 
+data class SustainabilityAttributeDto(
+    @SerializedName("id") val id: Int = 0,
+    @SerializedName("name") val name: String = "",
+    @SerializedName("description") val description: String? = null,
+)
+
+data class ProductGreenFootprintDto(
+    @SerializedName("productId") val productId: Long = 0,
+    @SerializedName("co2Avoided") val co2Avoided: Double = 0.0,
+    @SerializedName("greenPoints") val greenPoints: Int = 0,
+    @SerializedName("sustainabilityAttributes")
+    val sustainabilityAttributes: List<SustainabilityAttributeDto> = emptyList(),
+)
+
 data class ProductReviewDto(
     @SerializedName("id") val id: Long = 0,
     @SerializedName("customerId") val customerId: Long = 0,

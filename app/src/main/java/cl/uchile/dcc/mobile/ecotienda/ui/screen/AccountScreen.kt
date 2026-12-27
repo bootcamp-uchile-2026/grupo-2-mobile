@@ -159,7 +159,7 @@ private fun ProfileHome(
     ) {
         Text(
             text = "¡Hola $hello!",
-            style = MaterialTheme.typography.headlineLarge,
+            style = MaterialTheme.typography.headlineSmall,
             color = MaterialTheme.colorScheme.onBackground,
             textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth(),
@@ -169,13 +169,13 @@ private fun ProfileHome(
             modifier = Modifier.size(120.dp),
             shape = CircleShape,
             color = MaterialTheme.colorScheme.surfaceVariant,
-            border = BorderStroke(2.dp, MaterialTheme.colorScheme.primary),
+            border = BorderStroke(2.dp, MaterialTheme.colorScheme.secondary),
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Icon(
                     imageVector = Icons.Outlined.Person,
                     contentDescription = "Foto de perfil",
-                    tint = MaterialTheme.colorScheme.primary,
+                    tint = MaterialTheme.colorScheme.secondary,
                     modifier = Modifier.size(48.dp),
                 )
             }
@@ -183,14 +183,14 @@ private fun ProfileHome(
         Spacer(Modifier.height(22.dp))
         Text(
             text = fullName,
-            style = MaterialTheme.typography.titleLarge,
+            style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onBackground,
             textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(14.dp))
         Surface(
             shape = RoundedCornerShape(14.dp),
-            color = MaterialTheme.colorScheme.primaryContainer,
+            color = MaterialTheme.colorScheme.secondaryContainer,
         ) {
             Row(
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 9.dp),
@@ -200,13 +200,13 @@ private fun ProfileHome(
                 Icon(
                     imageVector = Icons.Outlined.EnergySavingsLeaf,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
+                    tint = MaterialTheme.colorScheme.secondary,
                     modifier = Modifier.size(22.dp),
                 )
                 Text(
                     text = "Tienes ${formatCount(greenPoints)} puntos verdes",
                     style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    color = MaterialTheme.colorScheme.secondary,
                 )
             }
         }
@@ -278,7 +278,7 @@ private fun ProfileCard(
         modifier = modifier.clickable(onClick = onClick),
         shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
     ) {
         Column(
             modifier = Modifier
@@ -289,7 +289,7 @@ private fun ProfileCard(
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
+                tint = MaterialTheme.colorScheme.secondary,
                 modifier = Modifier.size(26.dp),
             )
             Text(
@@ -297,7 +297,7 @@ private fun ProfileCard(
                 fontWeight = FontWeight.Bold,
                 fontSize = 14.sp,
                 lineHeight = 18.sp,
-                color = MaterialTheme.colorScheme.primary,
+                color = MaterialTheme.colorScheme.secondary,
             )
             if (!subtitle.isNullOrBlank()) {
                 Text(
@@ -327,7 +327,7 @@ private fun ProfileRow(
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
+                tint = MaterialTheme.colorScheme.secondary,
                 modifier = Modifier
                     .padding(start = 22.dp, end = 8.dp)
                     .size(18.dp),
@@ -335,14 +335,14 @@ private fun ProfileRow(
             Text(
                 text = label,
                 modifier = Modifier.weight(1f),
-                color = MaterialTheme.colorScheme.primary,
+                color = MaterialTheme.colorScheme.secondary,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold,
             )
             Icon(
                 imageVector = Icons.Filled.ChevronRight,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
+                tint = MaterialTheme.colorScheme.secondary,
                 modifier = Modifier.padding(end = 18.dp),
             )
         }

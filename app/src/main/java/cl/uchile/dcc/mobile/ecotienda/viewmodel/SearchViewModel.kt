@@ -159,6 +159,7 @@ class SearchViewModel(
             list = list.filter { prod ->
                 filter.sustainableAttributes.any { attr ->
                     val a = attr.lowercase()
+                    prod.sustainabilityTagNames().any { it.equals(attr, ignoreCase = true) } ||
                     prod.description.lowercase().contains(a) ||
                     prod.productName.lowercase().contains(a) ||
                     (a == "orgánico" && prod.greenPoints > 10) ||

@@ -47,8 +47,8 @@ fun SearchStaticBar(
     bgColor: Color = MaterialTheme.colorScheme.surface,
 ) {
     Surface(
-        modifier = modifier.height(56.dp),
-        shape = RoundedCornerShape(28.dp),
+        modifier = modifier.height(40.dp),
+        shape = RoundedCornerShape(12.dp),
         color = bgColor,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.8f)),
         tonalElevation = 1.dp

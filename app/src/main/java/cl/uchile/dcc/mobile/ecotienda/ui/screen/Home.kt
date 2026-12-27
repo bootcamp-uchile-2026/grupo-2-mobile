@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.pager.HorizontalPager
@@ -43,6 +42,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -63,8 +63,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -81,7 +79,11 @@ import cl.uchile.dcc.mobile.ecotienda.data.model.ArticleSummary
 import cl.uchile.dcc.mobile.ecotienda.ui.component.BlogPreviewSection
 import cl.uchile.dcc.mobile.ecotienda.ui.component.HomeSearchRow
 import cl.uchile.dcc.mobile.ecotienda.ui.component.ProducerEmprendedorCard
+import cl.uchile.dcc.mobile.ecotienda.ui.component.sustainabilityTagColors
 import cl.uchile.dcc.mobile.ecotienda.ui.theme.CustomBrandTitleStyle
+import cl.uchile.dcc.mobile.ecotienda.ui.theme.forest400
+import cl.uchile.dcc.mobile.ecotienda.ui.theme.forest500
+import cl.uchile.dcc.mobile.ecotienda.ui.theme.sage100
 import cl.uchile.dcc.mobile.ecotienda.ui.theme.success500
 import cl.uchile.dcc.mobile.ecotienda.utils.formatAsCurrency
 import cl.uchile.dcc.mobile.ecotienda.viewmodel.AuthViewModel
@@ -89,6 +91,7 @@ import cl.uchile.dcc.mobile.ecotienda.viewmodel.SearchViewModel
 import cl.uchile.dcc.mobile.ecotienda.ui.component.RemoteImage
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.shadow.Shadow
@@ -148,7 +151,7 @@ fun HomeEcoTienda(
     var selectedTabIndex by remember { mutableIntStateOf(0) }
     var selectedCategoryName by remember { mutableStateOf<String?>(null) }
 
-    val tabs = listOf("Para ti", "Categorías", "Emprendedores", "Huella Verde", "Blog")
+    val tabs = listOf("Para ti", "Categorías", "Emprendedores", "Blog")
 
     LaunchedEffect(ui.isLoggedIn, ui.isGuest) {
         if ((ui.isLoggedIn || ui.isGuest) && !ui.welcomeMessageShown) {
@@ -192,11 +195,17 @@ fun HomeEcoTienda(
                 onToggleFavorite = onToggleFavorite,
             )
         } else {
-            // Menú de chips horizontales redondeados estilo mockup
+            // Menú bajo la búsqueda: la activa en naranja y una línea de ancho completo.
+            Box(modifier = Modifier.fillMaxWidth()) {
+            HorizontalDivider(
+                modifier = Modifier.align(Alignment.BottomCenter),
+                thickness = 1.dp,
+                color = MaterialTheme.colorScheme.outlineVariant,
+            )
             LazyRow(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 4.dp, bottom = 8.dp),
+                    .padding(top = 4.dp),
                 contentPadding = PaddingValues(horizontal = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(20.dp)
             ) {
@@ -228,7 +237,7 @@ fun HomeEcoTienda(
                                 selectedTabIndex = index
                                 selectedCategoryName = null
                             }
-                            .padding(top = 4.dp, bottom = 2.dp),
+                            .padding(top = 4.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         Text(
@@ -247,6 +256,7 @@ fun HomeEcoTienda(
                         )
                     }
                 }
+            }
             }
 
             when (selectedTabIndex) {
@@ -288,8 +298,7 @@ fun HomeEcoTienda(
                         onProducerClick = onProducerClick
                     )
 
-                    3 -> HuellaVerde(enableVerticalScroll = false)
-                    4 -> BlogPreviewSection(
+                    3 -> BlogPreviewSection(
                         articles = articles,
                         isLoading = articlesLoading,
                         error = articlesError,
@@ -781,7 +790,6 @@ private fun ParaTiTabContent(
             HomeSectionTitle(
                 title = "Lo último visto por ti...",
                 onSeeMore = onSeeMoreProductsClick,
-                showUnderline = true,
             )
             Spacer(modifier = Modifier.height(14.dp))
             ProductCardGrid(
@@ -840,29 +848,20 @@ private fun EmprendedoresTabContent(
 private fun HomeSectionTitle(
     title: String,
     onSeeMore: () -> Unit,
-    showUnderline: Boolean = false,
 ) {
-    val density = LocalDensity.current
-    var titleWidth by remember { mutableStateOf(0.dp) }
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Row(
             modifier = Modifier
-                .weight(1f)
-                .padding(end = 8.dp),
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
                 text = title,
                 modifier = Modifier
-                    .wrapContentWidth(Alignment.Start)
-                    .onSizeChanged { size ->
-                        titleWidth = with(density) { size.width.toDp() }
-                    },
+                    .weight(1f)
+                    .padding(end = 8.dp),
                 style = MaterialTheme.typography.titleMedium.copy(
                     fontWeight = FontWeight.Bold,
                     fontSize = 18.sp,
@@ -871,24 +870,19 @@ private fun HomeSectionTitle(
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
-            if (showUnderline) {
-                Box(
-                    modifier = Modifier
-                        .padding(top = 4.dp)
-                        .width(titleWidth)
-                        .height(3.dp)
-                        .clip(RoundedCornerShape(2.dp))
-                        .background(MaterialTheme.colorScheme.secondary)
-                )
-            }
+            Text(
+                text = "Ver más",
+                style = MaterialTheme.typography.bodyMedium.copy(
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontWeight = FontWeight.Medium,
+                ),
+                modifier = Modifier.clickable { onSeeMore() },
+            )
         }
-        Text(
-            text = "Ver más",
-            style = MaterialTheme.typography.bodyMedium.copy(
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                fontWeight = FontWeight.Medium,
-            ),
-            modifier = Modifier.clickable { onSeeMore() },
+        HorizontalDivider(
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp),
+            thickness = 1.dp,
+            color = MaterialTheme.colorScheme.secondary,
         )
     }
 }
@@ -934,36 +928,13 @@ private fun ProductCardGrid(
     }
 }
 
-private fun attributeLabels(product: Product): List<String> {
-    val category = product.category.lowercase()
-    val labels = mutableListOf<String>()
-    if (product.greenPoints >= 10 || category.contains("alimento") || category.contains("huerto")) {
-        labels += "Orgánico"
+private fun attributeIcon(label: String): ImageVector {
+    val name = label.lowercase()
+    return when {
+        name.contains("justo") -> PhosphorIcons.Regular.Handshake
+        name.contains("recicl") || name.contains("reutil") -> PhosphorIcons.Regular.Recycle
+        else -> PhosphorIcons.Regular.Leaf
     }
-    if (product.greenPoints > 0) {
-        labels += "Comercio Justo"
-    }
-    if (category.contains("aroma") || category.contains("cuidado") || category.contains("limpieza")) {
-        labels += "Natural"
-    }
-    if (
-        product.discountPercentage > 0 ||
-        category.contains("ropa") ||
-        category.contains("decor") ||
-        category.contains("artesan")
-    ) {
-        labels += "Envase Reciclable"
-    }
-    if (labels.isEmpty()) {
-        labels += product.category.ifBlank { "Natural" }
-    }
-    return labels.distinct().take(2)
-}
-
-private fun attributeIcon(label: String): ImageVector = when (label) {
-    "Comercio Justo" -> PhosphorIcons.Regular.Handshake
-    "Envase Reciclable", "Natural" -> PhosphorIcons.Regular.Recycle
-    else -> PhosphorIcons.Regular.Leaf
 }
 
 @Composable
@@ -1023,9 +994,10 @@ fun ProductCompactCard(
         Column {
             Box(
                 modifier = Modifier
+                    .padding(8.dp)
                     .fillMaxWidth()
-                    .height(180.dp)
-                    .background(MaterialTheme.colorScheme.surfaceVariant),
+                    .height(160.dp)
+                    .background(MaterialTheme.colorScheme.onPrimary),
             ) {
                 RemoteImage(
                     imageUrl = product.imageUrl,
@@ -1034,10 +1006,12 @@ fun ProductCompactCard(
                     modifier = Modifier.fillMaxSize(),
                 )
 
+
                 IconButton(
                     onClick = onFavoriteClick,
                     modifier = Modifier
                         .align(Alignment.TopEnd)
+                        .offset(x = (-4).dp)
                         .padding(2.dp)
                         .size(36.dp),
                 ) {
@@ -1092,48 +1066,67 @@ fun ProductCompactCard(
             Column(modifier = Modifier.padding(10.dp)) {
                 Text(
                     text = product.productName,
-                    style = MaterialTheme.typography.bodyMedium.copy(
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 14.sp
-                    ),
+                    style = MaterialTheme.typography.bodySmall,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                Spacer(modifier = Modifier.height(24.dp))
+                val discountPercent = when {
+                    product.discountPercentage > 0 -> product.discountPercentage
+                    product.listPrice > product.price && product.listPrice > 0 ->
+                        ((product.listPrice - product.price) * 100) / product.listPrice
+                    else -> 0
+                }
+                val hasDiscount = discountPercent > 0 || product.listPrice > product.price
+                Text(
+                    text = product.price.formatAsCurrency(),
+                    style = MaterialTheme.typography.titleSmall.copy(
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 14.sp,
+                    ),
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(26.dp),
+                    contentAlignment = Alignment.CenterStart,
                 ) {
-                    Text(
-                        text = product.price.formatAsCurrency(),
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 16.sp,
-                        ),
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                    if (product.listPrice > product.price) {
-                        Text(
-                            text = product.listPrice.formatAsCurrency(),
-                            style = MaterialTheme.typography.bodySmall.copy(
-                                textDecoration = TextDecoration.LineThrough,
-                                fontSize = 12.sp,
-                            ),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    if (product.discountPercentage > 0) {
-                        Text(
-                            text = "-${product.discountPercentage}%",
-                            color = MaterialTheme.colorScheme.error,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
-                        )
+                    if (hasDiscount) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            if (product.listPrice > product.price) {
+                                Text(
+                                    text = product.listPrice.formatAsCurrency(),
+                                    style = MaterialTheme.typography.bodySmall.copy(
+                                        textDecoration = TextDecoration.LineThrough,
+                                        fontSize = 12.sp,
+                                    ),
+                                    color = forest400,
+                                )
+                            }
+                            Spacer(modifier = Modifier.weight(1f))
+                            if (discountPercent > 0) {
+                                Surface(
+                                    shape = RoundedCornerShape(20.dp),
+                                    color = sage100,
+                                ) {
+                                    Text(
+                                        text = "-$discountPercent%",
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                                        color = forest500,
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Medium,
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
-
                 Row(
-                    modifier = Modifier.padding(vertical = 3.dp),
+                    modifier = Modifier,
                     horizontalArrangement = Arrangement.spacedBy(1.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -1146,35 +1139,39 @@ fun ProductCompactCard(
                         )
                     }
                 }
-
-                Column(
-                    modifier = Modifier.padding(top = 4.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    attributeLabels(product).forEach { label ->
-                        Surface(
-                            shape = RoundedCornerShape(20.dp),
-                            color = MaterialTheme.colorScheme.surfaceVariant,
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(3.dp),
+                val tags = product.sustainabilityTagNames().take(2)
+                if (tags.isNotEmpty()) {
+                    Column(
+                        modifier = Modifier.padding(top = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        tags.forEach { label ->
+                            val colors = sustainabilityTagColors(label)
+                            Surface(
+                                shape = RoundedCornerShape(20.dp),
+                                color = colors.background,
+                                border = BorderStroke(1.dp, colors.border),
                             ) {
-                                Icon(
-                                    imageVector = attributeIcon(label),
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(12.dp),
-                                )
-                                Text(
-                                    text = label,
-                                    fontSize = 10.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 3.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                ) {
+                                    Icon(
+                                        imageVector = attributeIcon(label),
+                                        contentDescription = null,
+                                        tint = colors.content,
+                                        modifier = Modifier.size(12.dp),
+                                    )
+                                    Text(
+                                        text = label,
+                                        fontSize = 11.sp,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = colors.content,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
                             }
                         }
                     }

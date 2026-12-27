@@ -84,6 +84,7 @@ import cl.uchile.dcc.mobile.ecotienda.data.database.Product
 import cl.uchile.dcc.mobile.ecotienda.ui.component.FootprintCards
 import cl.uchile.dcc.mobile.ecotienda.ui.component.GreenPointsBottomSheet
 import cl.uchile.dcc.mobile.ecotienda.ui.component.RemoteImage
+import cl.uchile.dcc.mobile.ecotienda.ui.component.sustainabilityTagColors
 import cl.uchile.dcc.mobile.ecotienda.ui.component.ShippingForm
 import cl.uchile.dcc.mobile.ecotienda.ui.component.formatGreenPoints
 import cl.uchile.dcc.mobile.ecotienda.ui.screenstates.ConfirmedOrder
@@ -977,17 +978,16 @@ private fun CartItemDetailCard(
                 }
             }
 
-            // Chips de atributos ecológicos
-            Row(
+            if (attributes.isNotEmpty()) Row(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                attributes.forEachIndexed { index, label ->
-                    val isSecondary = index == 1
+                attributes.forEach { label ->
+                    val colors = sustainabilityTagColors(label)
                     Surface(
                         shape = RoundedCornerShape(20.dp),
-                        color = if (isSecondary) Color(0xFFDDE2DB) else Color.White,
-                        border = BorderStroke(1.dp, if (isSecondary) Color(0xFFA7B2A3) else CardBorderColor),
+                        color = colors.background,
+                        border = BorderStroke(1.dp, colors.border),
                     ) {
                         Row(
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
@@ -997,14 +997,14 @@ private fun CartItemDetailCard(
                             Icon(
                                 imageVector = cartAttributeIcon(label),
                                 contentDescription = null,
-                                tint = ForestGreen,
+                                tint = colors.content,
                                 modifier = Modifier.size(13.dp),
                             )
                             Text(
                                 text = label,
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Medium,
-                                color = ForestGreen,
+                                color = colors.content,
                                 maxLines = 1,
                             )
                         }
@@ -1440,26 +1440,14 @@ private fun cartGroupTitle(category: String): String = when (category.trim()) {
     else -> category
 }
 
-private fun cartItemAttributes(product: Product?): List<String> {
-    if (product == null) return listOf("Orgánico", "Comercio Justo")
-    val category = product.category.lowercase()
-    val text = "${product.productName} ${product.description}".lowercase()
-    val labels = mutableListOf<String>()
-    if (text.contains("recicl") || category.contains("ropa")) {
-        labels += "Reciclado"
-    } else {
-        labels += "Orgánico"
-    }
-    if (category.contains("ropa") || category.contains("huerto") || category.contains("artesan")) {
-        labels += "Comercio Justo"
-    } else {
-        labels += "Envase Reciclable"
-    }
-    return labels.distinct().take(2)
-}
+private fun cartItemAttributes(product: Product?): List<String> =
+    product?.sustainabilityTagNames().orEmpty().take(2)
 
-private fun cartAttributeIcon(label: String): ImageVector = when (label) {
-    "Comercio Justo" -> PhosphorIcons.Regular.Handshake
-    "Envase Reciclable", "Reciclado" -> PhosphorIcons.Regular.Recycle
-    else -> PhosphorIcons.Regular.Leaf
+private fun cartAttributeIcon(label: String): ImageVector {
+    val name = label.lowercase()
+    return when {
+        name.contains("justo") -> PhosphorIcons.Regular.Handshake
+        name.contains("recicl") || name.contains("reutil") -> PhosphorIcons.Regular.Recycle
+        else -> PhosphorIcons.Regular.Leaf
+    }
 }
