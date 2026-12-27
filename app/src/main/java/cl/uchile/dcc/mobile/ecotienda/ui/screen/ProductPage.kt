@@ -85,9 +85,10 @@ fun ProductPage(
     alreadyInCart: Boolean = false,
     reviews: List<ProductReviewDto> = emptyList(),
     reviewsLoading: Boolean = false,
+    isFavorite: Boolean = false,
+    onToggleFavorite: () -> Unit = {},
 ) {
     val scrollState = rememberScrollState()
-    var favorite by remember(product.id) { mutableStateOf(false) }
     var quantity by remember(product.id) { mutableIntStateOf(1) }
     var sizeLabel by remember(product.id) { mutableStateOf("M") }
     var selectedTab by remember(product.id) { mutableIntStateOf(0) }
@@ -261,9 +262,9 @@ fun ProductPage(
                         }
                     }
                     CircleIconButton(
-                        onClick = { favorite = !favorite },
-                        iconRes = if (favorite) R.drawable.heart_filled else R.drawable.heart,
-                        contentDescription = "Favorito",
+                        onClick = onToggleFavorite,
+                        iconRes = if (isFavorite) R.drawable.heart_filled else R.drawable.heart,
+                        contentDescription = if (isFavorite) "Quitar de favoritos" else "Agregar a favoritos",
                     )
                 }
 

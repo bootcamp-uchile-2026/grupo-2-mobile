@@ -108,19 +108,45 @@ private data class BannerSlide(
 data class CategoryGridItem(
     val name: String,
     val backgroundColor: Color,
-    val searchKeyword: String
+    val searchKeyword: String,
+    val iconRes: Int,
 )
 
 // Categorías (2x4 visible sin scroll)
 private val categoryGridItems = listOf(
-    CategoryGridItem("Alimentos", Color(0xFFBE9041), "Alimentos"),
-    CategoryGridItem("Cuidado Personal", Color(0xFF7A8054), "Cuidado Personal"),
-    CategoryGridItem("Huerto y Jardín", Color(0xFF23412F), "Huerto"),
-    CategoryGridItem("Limpieza del Hogar", Color(0xFF8C4727), "Limpieza"),
-    CategoryGridItem("Aromas y Bienestar", Color(0xFF7A8054), "Aromas"),
-    CategoryGridItem("Ropa y Accesorios", Color(0xFFBE9041), "Ropa"),
-    CategoryGridItem("Mascotas", Color(0xFF8C4727), "Mascotas"),
-    CategoryGridItem("Decoración y Artesanías", Color(0xFF23412F), "Artesanía")
+    CategoryGridItem("Alimentos", Color(0xFFBE9041), "Alimentos", R.drawable.carrot_cat_alimentos),
+    CategoryGridItem(
+        "Cuidado Personal",
+        Color(0xFF7A8054),
+        "Cuidado Personal",
+        R.drawable.liquid_bottle_cat_cuidadopersonal
+    ),
+    CategoryGridItem(
+        "Huerto y Jardín",
+        Color(0xFF23412F),
+        "Huerto",
+        R.drawable.plant_cat_huertoyjardin
+    ),
+    CategoryGridItem(
+        "Limpieza del Hogar",
+        Color(0xFF8C4727),
+        "Limpieza",
+        R.drawable.bottle_wine_cat_limpiezadelhogar
+    ),
+    CategoryGridItem(
+        "Aromas y Bienestar",
+        Color(0xFF7A8054),
+        "Aromas",
+        R.drawable.candle_aromasybienestar
+    ),
+    CategoryGridItem("Ropa y Accesorios", Color(0xFFBE9041), "Ropa", R.drawable.cloth_cat_ropayaccesorios),
+    CategoryGridItem("Mascotas", Color(0xFF8C4727), "Mascotas", R.drawable.dog_cat_mascotas),
+    CategoryGridItem(
+        "Decoración y Artesanías",
+        Color(0xFF23412F),
+        "Artesanía",
+        R.drawable.ear_ring_cat_decoracionyartesanias
+    )
 )
 
 @Composable
@@ -551,7 +577,7 @@ private fun CategoriasTabContent(
     }
 }
 
-// Tarjeta de Categoría de color sólido (lista para agregar ícono y texto encima)
+// Tarjeta de categoría de color sólido con ícono y texto.
 @Composable
 private fun CategoryPhotoCard(
     item: CategoryGridItem,
@@ -578,8 +604,27 @@ private fun CategoryPhotoCard(
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) {
-        // Aquí se agregará el ícono y el texto de item.name
-        Box(modifier = Modifier.fillMaxSize())
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 12.dp, vertical = 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Icon(
+                painter = painterResource(id = item.iconRes),
+                contentDescription = null,
+                modifier = Modifier.size(64.dp),
+                tint = Color.White
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+            Text(
+                text = item.name,
+                style = MaterialTheme.typography.labelLarge,
+                color = Color.White,
+                textAlign = TextAlign.Center
+            )
+        }
     }
 }
 
@@ -1153,7 +1198,7 @@ fun ProductCompactCard(
                                 border = BorderStroke(1.dp, colors.border),
                             ) {
                                 Row(
-                                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 3.dp),
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                                 ) {

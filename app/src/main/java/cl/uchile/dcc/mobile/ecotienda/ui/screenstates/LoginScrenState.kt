@@ -24,7 +24,8 @@ data class AuthUIState(
     val userRole: String? = null,
     val customerId: Long? = null,
     val welcomeMessageShown: Boolean = false,
-    val showLoginSheet: Boolean = false
+    val showLoginSheet: Boolean = false,
+    val sessionReady: Boolean = false,
 ) {
     /**
      * Cuentas de administrador o productor (o cuentas de API con rol distinto de cliente sin customerId).

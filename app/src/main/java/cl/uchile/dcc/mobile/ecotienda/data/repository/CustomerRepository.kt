@@ -67,15 +67,30 @@ class CustomerRepository(
         }
     }
 
-    suspend fun getFavorites(): List<ProductListDto> {
-        val (customerId, header) = sessionHeader() ?: return emptyList()
+    suspend fun getFavorites(): List<ProductListDto>? {
+        val (customerId, header) = sessionHeader() ?: return null
         return try {
             api.getFavorites(customerId, header)
         } catch (error: Exception) {
             if (error is CancellationException) throw error
             Log.e("EcoTiendaCustomer", "Fallo al pedir favoritos", error)
-            emptyList()
+            null
         }
+    }
+
+    suspend fun cachedFavoriteIds(): Set<String>? {
+        val json = session.cachedUserData("favorites") ?: return null
+        return try {
+            val type = object : TypeToken<List<String>>() {}.type
+            val ids: List<String>? = gson.fromJson(json, type)
+            ids.orEmpty().toSet()
+        } catch (_: Exception) {
+            emptySet()
+        }
+    }
+
+    suspend fun saveFavoriteIds(ids: Set<String>) {
+        session.cacheUserData("favorites", gson.toJson(ids.toList()))
     }
 
     suspend fun addFavorite(productId: String): Boolean {

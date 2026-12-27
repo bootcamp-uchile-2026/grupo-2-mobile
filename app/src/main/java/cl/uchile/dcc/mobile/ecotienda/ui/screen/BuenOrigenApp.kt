@@ -61,9 +61,7 @@ import cl.uchile.dcc.mobile.ecotienda.viewmodel.MainScreenViewModel
 import cl.uchile.dcc.mobile.ecotienda.viewmodel.ProducerDetailViewModel
 import cl.uchile.dcc.mobile.ecotienda.viewmodel.ProductDetailViewModel
 import cl.uchile.dcc.mobile.ecotienda.viewmodel.SearchViewModel
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlin.time.Duration.Companion.milliseconds
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -136,19 +134,36 @@ fun EcoTiendaApp(
     }
 
     var favoriteIds by remember { mutableStateOf(setOf<String>()) }
+    var favoritesReady by remember { mutableStateOf(false) }
     var recentProductIds by remember { mutableStateOf(listOf<String>()) }
     var previousLoggedIn by remember { mutableStateOf<Boolean?>(null) }
 
     LaunchedEffect(authState.isLoggedIn) {
+        favoritesReady = false
+        val container = (appContext as? cl.uchile.dcc.mobile.ecotienda.data.repository.EcoTiendaApp)
+            ?.container
         if (previousLoggedIn == true && !authState.isLoggedIn) {
-            favoriteIds = emptySet()
             cartViewModel.clearCartState()
-        } else if (authState.isLoggedIn) {
-            val container = (appContext as? cl.uchile.dcc.mobile.ecotienda.data.repository.EcoTiendaApp)
-                ?.container ?: return@LaunchedEffect
+        }
+        val cached = container?.customerRepository?.cachedFavoriteIds()
+        if (cached != null) {
+            favoriteIds = cached
+        } else if (!authState.isLoggedIn) {
+            favoriteIds = emptySet()
+        }
+        if (authState.isLoggedIn && container != null) {
             val backendFavs = container.customerRepository.getFavorites()
-            if (backendFavs.isNotEmpty()) {
-                favoriteIds = backendFavs.map { it.id.toString() }.toSet()
+            if (backendFavs != null) {
+                if (backendFavs.isNotEmpty()) {
+                    val ids = backendFavs.map { it.id.toString() }.toSet()
+                    favoriteIds = ids
+                    container.customerRepository.saveFavoriteIds(ids)
+                } else if (cached.isNullOrEmpty()) {
+                    favoriteIds = emptySet()
+                    container.customerRepository.saveFavoriteIds(emptySet())
+                } else {
+                    cached.forEach { id -> container.customerRepository.addFavorite(id) }
+                }
             }
             val backendOrders = container.customerRepository.getOrders()
             if (backendOrders.isNotEmpty()) {
@@ -168,19 +183,25 @@ fun EcoTiendaApp(
                 }
             }
         }
+        favoritesReady = true
         previousLoggedIn = authState.isLoggedIn
     }
 
-    LaunchedEffect(authState.isLoggedIn, catalogProducts.isEmpty()) {
-        if (authState.isLoggedIn || catalogProducts.isEmpty() || favoriteIds.isNotEmpty()) {
+    LaunchedEffect(favoritesReady, authState.isLoggedIn, catalogProducts.isEmpty()) {
+        if (!favoritesReady || authState.isLoggedIn || catalogProducts.isEmpty() || favoriteIds.isNotEmpty()) {
             return@LaunchedEffect
         }
+        val container = (appContext as? cl.uchile.dcc.mobile.ecotienda.data.repository.EcoTiendaApp)
+            ?.container
+        if (container?.customerRepository?.cachedFavoriteIds() != null) return@LaunchedEffect
         val seeded = catalogProducts
             .filter { it.greenPoints > 0 }
             .map { it.id }
             .take(2)
             .toSet()
-        favoriteIds = seeded.ifEmpty { catalogProducts.take(2).map { it.id }.toSet() }
+            .ifEmpty { catalogProducts.take(2).map { it.id }.toSet() }
+        favoriteIds = seeded
+        container?.customerRepository?.saveFavoriteIds(seeded)
     }
 
     fun openProduct(product: Product) {
@@ -191,13 +212,15 @@ fun EcoTiendaApp(
 
     fun toggleFavorite(product: Product) {
         val adding = product.id !in favoriteIds
-        favoriteIds = if (adding) {
+        val updated = if (adding) {
             favoriteIds + product.id
         } else {
             favoriteIds - product.id
         }
+        favoriteIds = updated
         scope.launch {
             val container = (appContext as? cl.uchile.dcc.mobile.ecotienda.data.repository.EcoTiendaApp)?.container
+            container?.customerRepository?.saveFavoriteIds(updated)
             if (container != null && authState.isLoggedIn) {
                 if (adding) {
                     container.customerRepository.addFavorite(product.id)
@@ -241,11 +264,18 @@ fun EcoTiendaApp(
         navController.navigate(ScreenRoutes.PRODUCERPAGE.route)
     }
 
-    // Fake loading y carga de productos y productores
-    LaunchedEffect(Unit) {
-        delay(1500.milliseconds)
-        navController.navigate(ScreenRoutes.LOGIN.route) {
-            popUpTo(ScreenRoutes.LOADING.route) { inclusive = true }
+    // La sesión local decide el destino. El catálogo sigue cargando en paralelo.
+    LaunchedEffect(authState.sessionReady) {
+        if (!authState.sessionReady) return@LaunchedEffect
+        val destination = if (authState.isLoggedIn || authState.isGuest) {
+            ScreenRoutes.HOME.route
+        } else {
+            ScreenRoutes.ONBOARDING.route
+        }
+        if (navController.currentDestination?.route == ScreenRoutes.LOADING.route) {
+            navController.navigate(destination) {
+                popUpTo(ScreenRoutes.LOADING.route) { inclusive = true }
+            }
         }
     }
 
@@ -443,6 +473,8 @@ fun EcoTiendaApp(
                         alreadyInCart = cartState.quantityOf(product.id) > 0,
                         reviews = productDetailState.reviews,
                         reviewsLoading = productDetailState.reviewsLoading,
+                        isFavorite = favoriteIds.contains(product.id),
+                        onToggleFavorite = { toggleFavorite(product) },
                     )
                 }
             }
@@ -562,6 +594,15 @@ fun EcoTiendaApp(
                 LoadingScreen(
                     modifier = Modifier.padding(innerPadding),
                     viewModel = viewModel()
+                )
+            }
+            composable(ScreenRoutes.ONBOARDING.route) {
+                OnboardingScreen(
+                    onFinished = {
+                        navController.navigate(ScreenRoutes.LOGIN.route) {
+                            popUpTo(ScreenRoutes.ONBOARDING.route) { inclusive = true }
+                        }
+                    },
                 )
             }
 

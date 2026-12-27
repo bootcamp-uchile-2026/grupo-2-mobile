@@ -50,6 +50,17 @@ class AuthViewModel(
     private val savedIsLoggedIn: Boolean = savedStateHandle["is_logged_in"] ?: false
     private val savedIsGuest: Boolean = savedStateHandle["is_guest"] ?: false
 
+    // Se declara antes del init: DataStore puede emitir en el mismo hilo al coleccionar.
+    private val _state = MutableStateFlow(
+        AuthUIState(
+            isLoggedIn = savedIsLoggedIn,
+            isGuest = savedIsGuest,
+            userEmail = if (savedIsLoggedIn) savedEmail else null,
+            form = LoginFormState(email = savedEmail)
+        )
+    )
+    val state: StateFlow<AuthUIState> = _state.asStateFlow()
+
     init {
         // Al iniciar el ViewModel, leemos la sesión guardada en DataStore
         viewModelScope.launch {
@@ -69,6 +80,7 @@ class AuthViewModel(
                         userEmail = session.userEmail,
                         userRole = session.userRole,
                         customerId = session.customerId,
+                        sessionReady = true,
                         form = if (!session.userEmail.isNullOrBlank()) {
                             current.form.copy(email = session.userEmail)
                         } else {
@@ -140,17 +152,6 @@ class AuthViewModel(
             onResult(null)
         }
     }
-
-    // Uso de AuthUiState para login
-    private val _state = MutableStateFlow(
-        AuthUIState(
-            isLoggedIn = savedIsLoggedIn,
-            isGuest = savedIsGuest,
-            userEmail = if (savedIsLoggedIn) savedEmail else null,
-            form = LoginFormState(email = savedEmail)
-        )
-    )
-    val state: StateFlow<AuthUIState> = _state.asStateFlow()
 
     // formato de texto para email
     fun updateEmail(email: String) {

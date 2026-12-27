@@ -62,6 +62,7 @@ enum class ScreenRoutes(
     LOGIN(showTopBar = false, showBottomBar = false, title = "Ingreso de Usuarios", route = "Login", icon = Icons.Filled.Person),
     SEARCH_RESULTS(showTopBar = false, showBottomBar = false, title = "Resultados de búsqueda", route = "SEARCH_RESULTS", icon = Icons.Filled.Search, unselectedIcon = Icons.Outlined.Search),
     LOADING(showTopBar = false, showBottomBar = false, title = "Cargando", route = "LOADING", icon = Icons.Filled.Search, unselectedIcon = Icons.Outlined.Search),
+    ONBOARDING(showTopBar = false, showBottomBar = false, title = "Bienvenida", route = "ONBOARDING", icon = Icons.Filled.EnergySavingsLeaf, unselectedIcon = Icons.Outlined.EnergySavingsLeaf),
     SIGNUP(showTopBar = false, showBottomBar = false, title = "Registro", route = "SIGNUP", icon = Icons.Filled.Person, unselectedIcon = Icons.Outlined.Person),
 
 

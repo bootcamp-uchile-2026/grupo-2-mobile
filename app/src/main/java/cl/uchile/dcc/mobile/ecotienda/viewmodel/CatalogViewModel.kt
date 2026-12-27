@@ -11,13 +11,11 @@ import cl.uchile.dcc.mobile.ecotienda.ui.screenstates.CatalogCategories
 import cl.uchile.dcc.mobile.ecotienda.ui.screenstates.CatalogFormState
 import cl.uchile.dcc.mobile.ecotienda.ui.screenstates.CatalogScreenState
 import cl.uchile.dcc.mobile.ecotienda.ui.screenstates.CatalogUIState
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlin.time.Duration.Companion.milliseconds
 
 class CatalogViewModel(
     application: Application,
@@ -50,11 +48,11 @@ class CatalogViewModel(
     fun loadProducts() {
         viewModelScope.launch {
             _state.update { it.copy(catalog = CatalogScreenState.Loading) }
-            delay(400.milliseconds)
-            val products = productRepository.getAllProduct()
-            val categories = listOf(CatalogCategories.TODOS) + products.map { it.category }.distinct()
-            _state.update { it.copy(categories = categories) }
-            applyFilters(products)
+            productRepository.getAllProduct { products ->
+                val categories = listOf(CatalogCategories.TODOS) + products.map { it.category }.distinct()
+                _state.update { it.copy(categories = categories) }
+                applyFilters(products)
+            }
         }
     }
 
