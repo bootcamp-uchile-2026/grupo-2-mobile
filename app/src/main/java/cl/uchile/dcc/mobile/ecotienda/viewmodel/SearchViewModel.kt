@@ -132,6 +132,7 @@ class SearchViewModel(
                 (cat.contains("ropa") && (it.category.lowercase().contains("ropa") || it.category.lowercase().contains("moda"))) ||
                 (cat.contains("artesan") && (it.category.lowercase().contains("artesan") || it.category.lowercase().contains("decoraci"))) ||
                 (cat.contains("bienestar") && it.category.lowercase().contains("bienestar")) ||
+                (cat.contains("aroma") && it.category.lowercase().contains("aroma")) ||
                 (cat.contains("huerto") && it.category.lowercase().contains("huerto")) ||
                 (cat.contains("limpieza") && it.category.lowercase().contains("limpieza")) ||
                 (cat.contains("mascota") && it.category.lowercase().contains("mascota")) ||

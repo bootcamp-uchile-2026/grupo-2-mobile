@@ -1,16 +1,21 @@
 package cl.uchile.dcc.mobile.ecotienda.ui.screen
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -41,6 +46,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.SpanStyle
@@ -57,6 +63,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import cl.uchile.dcc.mobile.ecotienda.R
 import cl.uchile.dcc.mobile.ecotienda.ui.component.FigureIconButton
+import cl.uchile.dcc.mobile.ecotienda.ui.component.NotificationIconButton
 import cl.uchile.dcc.mobile.ecotienda.ui.screenstates.LoginScreenState
 import cl.uchile.dcc.mobile.ecotienda.ui.theme.CustomBrandParagraph
 import cl.uchile.dcc.mobile.ecotienda.ui.theme.CustomBrandTitleStyle
@@ -64,6 +71,7 @@ import cl.uchile.dcc.mobile.ecotienda.viewmodel.AuthViewModel
 import compose.icons.FeatherIcons
 import compose.icons.feathericons.ArrowLeft
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.milliseconds
 
 // Login pagina de ingreso a aplicación, autenticacion fake
@@ -109,56 +117,57 @@ fun Login(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
+            .navigationBarsPadding()
             .padding(horizontal = 24.dp)
             .padding(top = 16.dp, bottom = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Top
     ) {
-        Box(
-            modifier = Modifier.fillMaxWidth()
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState()),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Top
         ) {
-            FigureIconButton(
-                label = "Volver",
-                callBack = onBack,
-                icon = FeatherIcons.ArrowLeft,
-                enabled = true,
-            )
+        // Logo + Buen origen
+        Row(
+            modifier = Modifier
+                .fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Start,
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Image(
+                    painter = painterResource(id = R.drawable.logo_solo),
+                    contentDescription = "Logo Buen Origen",
+                    modifier = Modifier.size(42.dp)
+                )
+                Text(
+                    text = "Buen Origen",
+                    style = MaterialTheme.typography.titleLarge.copy(
+                        fontWeight = FontWeight.SemiBold
+                    ),
+                    color = MaterialTheme.colorScheme.secondary
+                )
+            }
         }
 
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(24.dp))
 
-        // Logo
-        Image(
-            painter = painterResource(id = R.drawable.logo_solo),
-            contentDescription = "Logo EcoTienda",
-            modifier = Modifier.size(120.dp)
-        )
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-        // Subtítulo
-        Text(
-            text = "Cuidemos el planeta una compra a la vez",
-            style = MaterialTheme.typography.bodyMedium.copy(
-                fontSize = 13.sp,
-                textAlign = TextAlign.Center
-            ),
-            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f)
-        )
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        // Título Principal
-        Text(
-            text = "¡Bienvenido!",
-            style = CustomBrandTitleStyle.copy(
-                fontSize = 36.sp,
-                textAlign = TextAlign.Center
-            ),
-            color = MaterialTheme.colorScheme.onSurface
-        )
-
+        Row(
+            modifier = Modifier
+                .fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Start,
+        ) {
+            // Título Principal
+            Text(
+                text = "¡Hola de nuevo!",
+                style = MaterialTheme.typography.headlineMedium,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+        }
         Spacer(modifier = Modifier.height(24.dp))
 
         // Campo Email con etiqueta superior
@@ -246,17 +255,27 @@ fun Login(
 
         Spacer(modifier = Modifier.height(24.dp))
 
+        val isFormValid = form.email.isNotBlank() &&
+            form.email.contains("@") &&
+            form.password.length >= 8
+
         // Botón "Ingresar"
         Button(
             onClick = { authViewModel.login() },
-            enabled = authState.login !is LoginScreenState.Loading,
+            elevation = ButtonDefaults.buttonElevation(
+                defaultElevation = 4.dp,
+                pressedElevation = 2.dp,
+            ),
+            enabled = isFormValid && authState.login !is LoginScreenState.Loading,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(50.dp),
             shape = RoundedCornerShape(25.dp),
             colors = ButtonDefaults.buttonColors(
-                containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                contentColor = Color.White
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
+                disabledContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.35f),
+                disabledContentColor = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.8f),
             )
         ) {
             if (authState.login is LoginScreenState.Loading) {
@@ -278,40 +297,33 @@ fun Login(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        // Enlaces de recuperar contraseña y registro
-        val forgotPasswordText = buildAnnotatedString {
-            append("¿Olvidaste tu contraseña? ")
-            withStyle(style = SpanStyle(textDecoration = TextDecoration.Underline)) {
-                append("Haz click aquí")
+        Row(
+            modifier = Modifier
+                .fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.End,
+        ) {
+            // Enlaces de recuperar contraseña y registro
+            val forgotPasswordText = buildAnnotatedString {
+                append("")
+                withStyle(style = SpanStyle(textDecoration = TextDecoration.Underline)) {
+                    append("¿Olvidaste tu contraseña?")
+                }
             }
-        }
-        ClickableText(
-            text = forgotPasswordText,
-            onClick = { },
-            style = CustomBrandParagraph.copy(
-                fontSize = 13.sp,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
-                textAlign = TextAlign.Center
+            ClickableText(
+                text = forgotPasswordText,
+                onClick = { },
+                style = CustomBrandParagraph.copy(
+                    fontSize = 13.sp,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                    textAlign = TextAlign.Center
+                )
             )
-        )
+        }
 
         Spacer(modifier = Modifier.height(8.dp))
 
-        val signUpText = buildAnnotatedString {
-            append("¿No tienes una cuenta? ")
-            withStyle(style = SpanStyle(textDecoration = TextDecoration.Underline)) {
-                append("Crea una aquí")
-            }
-        }
-        ClickableText(
-            text = signUpText,
-            onClick = { onSignUp() },
-            style = CustomBrandParagraph.copy(
-                fontSize = 13.sp,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
-                textAlign = TextAlign.Center
-            )
-        )
+
 
         Spacer(modifier = Modifier.height(24.dp))
 
@@ -324,62 +336,71 @@ fun Login(
             HorizontalDivider(
                 modifier = Modifier.weight(1f),
                 thickness = 1.dp,
-                color = Color.Gray.copy(alpha = 0.4f)
+                color = MaterialTheme.colorScheme.outlineVariant
             )
             Text(
                 text = "o",
-                modifier = Modifier.padding(horizontal = 12.dp),
-                style = MaterialTheme.typography.bodySmall.copy(color = Color.Gray)
+                modifier = Modifier.padding(horizontal = 16.dp),
+                style = MaterialTheme.typography.bodyMedium.copy(
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             )
             HorizontalDivider(
                 modifier = Modifier.weight(1f),
                 thickness = 1.dp,
-                color = Color.Gray.copy(alpha = 0.4f)
+                color = MaterialTheme.colorScheme.outlineVariant
             )
         }
 
-        Spacer(modifier = Modifier.height(20.dp))
+        Spacer(modifier = Modifier.height(24.dp))
 
-        // Botones de Inicio de Sesión Social: Apple, Facebook, Google
+        // Botones de Inicio de Sesión Social: Apple, Google, Facebook
         Row(
             horizontalArrangement = Arrangement.spacedBy(16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             SocialButton(
                 text = "",
-                onClick = { }
-            )
-            SocialButton(
-                text = "f",
+                contentColor = Color.Black,
                 onClick = { }
             )
             SocialButton(
                 text = "G",
+                contentColor = Color(0xFF4285F4),
+                onClick = { }
+            )
+            SocialButton(
+                text = "f",
+                contentColor = Color(0xFF1877F2),
                 onClick = { }
             )
         }
 
-        Spacer(modifier = Modifier.height(28.dp))
+        Spacer(modifier = Modifier.height(24.dp))
+        }
 
-        // Texto pie de página
-        val termsText = buildAnnotatedString {
-            append("Al continuar, aceptas nuestros ")
-            withStyle(style = SpanStyle(textDecoration = TextDecoration.Underline)) {
-                append("Términos de Uso")
+        val signUpText = buildAnnotatedString {
+            withStyle(style = SpanStyle(color = MaterialTheme.colorScheme.onSurfaceVariant)) {
+                append("¿Aún no eres parte? ")
             }
-            append(" y ")
-            withStyle(style = SpanStyle(textDecoration = TextDecoration.Underline)) {
-                append("Políticas de Privacidad")
+            withStyle(
+                style = SpanStyle(
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.Medium,
+                    textDecoration = TextDecoration.Underline,
+                )
+            ) {
+                append("Crea tu cuenta")
             }
         }
-        Text(
-            text = termsText,
-            style = MaterialTheme.typography.bodySmall.copy(
-                fontSize = 11.sp,
-                textAlign = TextAlign.Center,
-                color = Color.Gray
-            ),
-            modifier = Modifier.padding(horizontal = 16.dp)
+        ClickableText(
+            text = signUpText,
+            onClick = { onSignUp() },
+            modifier = Modifier.padding(top = 12.dp, bottom = 8.dp),
+            style = CustomBrandParagraph.copy(
+                fontSize = 15.sp,
+                textAlign = TextAlign.Center
+            )
         )
     }
 }
@@ -387,13 +408,23 @@ fun Login(
 @Composable
 private fun SocialButton(
     text: String,
+    contentColor: Color,
     onClick: () -> Unit
 ) {
     Surface(
         onClick = onClick,
         shape = CircleShape,
-        color = Color(0xFFEFE8D8),
-        modifier = Modifier.size(48.dp)
+        color = Color.White,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)),
+        modifier = Modifier
+            .size(56.dp)
+            .shadow(
+                elevation = 6.dp,
+                shape = CircleShape,
+                clip = false,
+                ambientColor = Color.Black.copy(alpha = 0.16f),
+                spotColor = Color.Black.copy(alpha = 0.16f),
+            )
     ) {
         Box(
             contentAlignment = Alignment.Center
@@ -401,9 +432,9 @@ private fun SocialButton(
             Text(
                 text = text,
                 style = TextStyle(
-                    fontSize = 20.sp,
+                    fontSize = 24.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color.DarkGray
+                    color = contentColor
                 )
             )
         }

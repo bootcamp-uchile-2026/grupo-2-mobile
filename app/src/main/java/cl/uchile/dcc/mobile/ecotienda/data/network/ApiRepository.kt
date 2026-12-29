@@ -7,7 +7,7 @@ import retrofit2.converter.gson.GsonConverterFactory
 
 object ApiRepository {
     // La base termina en '/'. /api/ solo sirve Swagger; los datos están en la raíz.
-    private const val BASE_URL = "http://159.112.150.143:3004/"
+    private const val BASE_URL = "https://159.112.150.143.sslip.io/"
 
     fun fileContentUrl(fileId: String?): String {
         if (fileId.isNullOrBlank()) return ""

@@ -1,5 +1,6 @@
 package cl.uchile.dcc.mobile.ecotienda.ui.screen
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
@@ -27,7 +28,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.adamglin.PhosphorIcons
 import com.adamglin.phosphoricons.Fill
@@ -149,6 +149,57 @@ private val categoryGridItems = listOf(
     )
 )
 
+private val categorySubcategories = mapOf(
+    "Alimentos" to listOf("Frutas y verduras", "Snacks saludables", "Conservas", "Café y té", "Miel"),
+    "Cuidado Personal" to listOf("Jabones", "Shampoo", "Cremas", "Cepillos"),
+    "Huerto" to listOf("Semillas", "Macetas", "Herramientas", "Sustratos"),
+    "Limpieza" to listOf("Detergentes", "Lavaloza", "Paños y esponjas"),
+    "Aromas" to listOf("Velas", "Aceites esenciales", "Inciensos", "Difusores"),
+    "Ropa" to listOf("Poleras", "Polerones", "Pantalones", "Accesorios"),
+    "Mascotas" to listOf("Alimentos mascotas", "Juguetes", "Cuidado e higiene"),
+    "Artesanía" to listOf("Cerámica", "Madera", "Textiles", "Decoración"),
+)
+
+private fun categoryGridItemFor(category: String): CategoryGridItem? {
+    val normalizedCategory = category.trim()
+    if (
+        normalizedCategory.isBlank() ||
+        normalizedCategory.equals("Todas las categorías", ignoreCase = true)
+    ) {
+        return null
+    }
+
+    return categoryGridItems.firstOrNull { item ->
+        item.name.equals(normalizedCategory, ignoreCase = true) ||
+                item.searchKeyword.equals(normalizedCategory, ignoreCase = true) ||
+                item.name.contains(normalizedCategory, ignoreCase = true)
+    }
+}
+
+private fun categoryMatches(product: Product, item: CategoryGridItem): Boolean {
+    val productCategory = product.category.lowercase()
+    val keyword = item.searchKeyword.lowercase()
+    return productCategory.contains(keyword) ||
+            (keyword == "ropa" && productCategory.contains("moda")) ||
+            (keyword == "artesanía" &&
+                    (productCategory.contains("artesan") || productCategory.contains("decor"))) ||
+            (keyword == "aromas" && productCategory.contains("bienestar"))
+}
+
+private fun subcategoryMatches(product: Product, subcategory: String): Boolean {
+    if (subcategory == "Todo") return true
+
+    val normalized = subcategory.trim().lowercase()
+    val stem = when {
+        normalized.endsWith("es") -> normalized.dropLast(2)
+        normalized.endsWith("s") -> normalized.dropLast(1)
+        else -> normalized
+    }
+    return listOf(product.productName, product.description, product.category).any { value ->
+        value.lowercase().contains(normalized) || value.lowercase().contains(stem)
+    }
+}
+
 @Composable
 fun HomeEcoTienda(
     modifier: Modifier = Modifier,
@@ -176,6 +227,9 @@ fun HomeEcoTienda(
     val searchUiState by searchViewModel.uiState.collectAsState()
     var selectedTabIndex by remember { mutableIntStateOf(0) }
     var selectedCategoryName by remember { mutableStateOf<String?>(null) }
+    var selectedCategorySubcategory by remember(selectedCategoryName) {
+        mutableStateOf("Todo")
+    }
 
     val tabs = listOf("Para ti", "Categorías", "Emprendedores", "Blog")
 
@@ -188,10 +242,31 @@ fun HomeEcoTienda(
         }
     }
 
-    val isSearching = searchUiState.query.isNotBlank() || searchUiState.filter.isActive
-    val isCategoriesGrid = !isSearching && selectedTabIndex == 1 && selectedCategoryName == null
+    val filterCategoryItem = categoryGridItemFor(searchUiState.filter.category)
+    val selectedCategoryItem = selectedCategoryName?.let(::categoryGridItemFor)
+    val categoryBrowseItem = selectedCategoryItem ?: filterCategoryItem
+    val isFilterCategoryBrowse = selectedCategoryItem == null && filterCategoryItem != null
+    val isCategoryBrowse = categoryBrowseItem != null
+    val isSearching = !isCategoryBrowse &&
+            (searchUiState.query.isNotBlank() || searchUiState.filter.isActive)
+    val isCategoriesGrid = !isSearching && !isCategoryBrowse &&
+            selectedTabIndex == 1 && selectedCategoryName == null
     val homeScroll = rememberScrollState()
-    LaunchedEffect(selectedTabIndex, isSearching) {
+    BackHandler(enabled = isCategoryBrowse) {
+        if (selectedCategoryItem != null) {
+            selectedCategoryName = null
+            selectedTabIndex = 1
+        } else {
+            searchViewModel.updateFilter(
+                searchUiState.filter.copy(
+                    category = "Todas las categorías",
+                    productType = "",
+                )
+            )
+        }
+    }
+
+    LaunchedEffect(selectedTabIndex, isSearching, categoryBrowseItem?.searchKeyword) {
         homeScroll.scrollTo(0)
     }
 
@@ -200,20 +275,45 @@ fun HomeEcoTienda(
             .fillMaxSize()
             .then(if (isCategoriesGrid) Modifier else Modifier.verticalScroll(homeScroll))
     ) {
-        HomeSearchRow(
-            query = searchUiState.query,
-            onQueryChange = searchViewModel::onQueryChange,
-            onSearch = { searchViewModel.onSearchSubmitted(searchUiState.query) },
-            onFilterClick = onFilterClick,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-        )
+        if (categoryBrowseItem != null) {
+            val subcategories = listOf("Todo") +
+                    (categorySubcategories[categoryBrowseItem.searchKeyword] ?: emptyList())
+            val selectedSubcategory = if (isFilterCategoryBrowse) {
+                searchUiState.filter.productType
+                    .takeIf { it in subcategories }
+                    ?: "Todo"
+            } else {
+                selectedCategorySubcategory
+            }
+            val categoryProducts = if (isFilterCategoryBrowse) {
+                searchUiState.searchResults
+            } else {
+                remember(productos, categoryBrowseItem, selectedSubcategory) {
+                    productos.filter { product ->
+                        categoryMatches(product, categoryBrowseItem) &&
+                                subcategoryMatches(product, selectedSubcategory)
+                    }
+                }
+            }
 
-        if (isSearching) {
-            SearchResultsInline(
-                query = searchUiState.query,
-                results = searchUiState.searchResults,
-                isLoading = searchUiState.isLoading,
-                onClearSearch = { searchViewModel.clearSearch() }, // Borrar resultados o fiiltros para volver a HOME
+            CategoryBrowseContent(
+                category = categoryBrowseItem,
+                subcategories = subcategories,
+                selectedSubcategory = selectedSubcategory,
+                products = categoryProducts,
+                isLoading = isFilterCategoryBrowse && searchUiState.isLoading,
+                onSubcategorySelected = { subcategory ->
+                    if (isFilterCategoryBrowse) {
+                        searchViewModel.updateFilter(
+                            searchUiState.filter.copy(
+                                productType = subcategory.takeUnless { it == "Todo" }.orEmpty()
+                            )
+                        )
+                    } else {
+                        selectedCategorySubcategory = subcategory
+                    }
+                },
+                onFilterClick = onFilterClick,
                 onProductClick = onProductClick,
                 onAgregarClick = onAgregarClick,
                 cartProductIds = cartProductIds,
@@ -221,78 +321,102 @@ fun HomeEcoTienda(
                 onToggleFavorite = onToggleFavorite,
             )
         } else {
-            // Menú bajo la búsqueda: la activa en naranja y una línea de ancho completo.
-            Box(modifier = Modifier.fillMaxWidth()) {
-            HorizontalDivider(
-                modifier = Modifier.align(Alignment.BottomCenter),
-                thickness = 1.dp,
-                color = MaterialTheme.colorScheme.outlineVariant,
+            HomeSearchRow(
+                query = searchUiState.query,
+                onQueryChange = searchViewModel::onQueryChange,
+                onSearch = { searchViewModel.onSearchSubmitted(searchUiState.query) },
+                onFilterClick = onFilterClick,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
             )
-            LazyRow(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 4.dp),
-                contentPadding = PaddingValues(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(20.dp)
-            ) {
-                itemsIndexed(tabs) { index, title ->
-                    val isSelected = selectedTabIndex == index
-                    val labelColor by animateColorAsState(
-                        targetValue = if (isSelected) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            MaterialTheme.colorScheme.secondary
-                        },
-                        animationSpec = tween(durationMillis = 200),
-                        label = "tabLabel",
+
+            if (isSearching) {
+                SearchResultsInline(
+                    query = searchUiState.query,
+                    results = searchUiState.searchResults,
+                    isLoading = searchUiState.isLoading,
+                    onClearSearch = { searchViewModel.clearSearch() },
+                    onProductClick = onProductClick,
+                    onAgregarClick = onAgregarClick,
+                    cartProductIds = cartProductIds,
+                    favoriteIds = favoriteIds,
+                    onToggleFavorite = onToggleFavorite,
+                )
+            } else {
+                Box(modifier = Modifier.fillMaxWidth()) {
+                    HorizontalDivider(
+                        modifier = Modifier.align(Alignment.BottomCenter),
+                        thickness = 1.dp,
+                        color = MaterialTheme.colorScheme.outlineVariant,
                     )
-                    val indicatorColor by animateColorAsState(
-                        targetValue = if (isSelected) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            Color.Transparent
-                        },
-                        animationSpec = tween(durationMillis = 200),
-                        label = "tabIndicator",
-                    )
-                    Column(
+                    LazyRow(
                         modifier = Modifier
-                            .width(IntrinsicSize.Max)
-                            .clip(RoundedCornerShape(4.dp))
-                            .clickable {
-                                selectedTabIndex = index
-                                selectedCategoryName = null
-                            }
+                            .fillMaxWidth()
                             .padding(top = 4.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
+                        contentPadding = PaddingValues(horizontal = 16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(20.dp)
                     ) {
-                        Text(
-                            text = title,
-                            color = labelColor,
-                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                            fontSize = 15.sp,
-                        )
-                        Box(
-                            modifier = Modifier
-                                .padding(top = 4.dp)
-                                .fillMaxWidth()
-                                .height(3.dp)
-                                .clip(RoundedCornerShape(2.dp))
-                                .background(indicatorColor)
-                        )
+                        itemsIndexed(tabs) { index, title ->
+                            val isSelected = selectedTabIndex == index
+                            val labelColor by animateColorAsState(
+                                targetValue = if (isSelected) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.secondary
+                                },
+                                animationSpec = tween(durationMillis = 200),
+                                label = "tabLabel",
+                            )
+                            val indicatorColor by animateColorAsState(
+                                targetValue = if (isSelected) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    Color.Transparent
+                                },
+                                animationSpec = tween(durationMillis = 200),
+                                label = "tabIndicator",
+                            )
+                            Column(
+                                modifier = Modifier
+                                    .width(IntrinsicSize.Max)
+                                    .clip(RoundedCornerShape(4.dp))
+                                    .clickable {
+                                        selectedTabIndex = index
+                                        selectedCategoryName = null
+                                    }
+                                    .padding(top = 4.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                            ) {
+                                Text(
+                                    text = title,
+                                    color = labelColor,
+                                    fontWeight = if (isSelected) {
+                                        FontWeight.Bold
+                                    } else {
+                                        FontWeight.Medium
+                                    },
+                                    fontSize = 15.sp,
+                                )
+                                Box(
+                                    modifier = Modifier
+                                        .padding(top = 4.dp)
+                                        .fillMaxWidth()
+                                        .height(3.dp)
+                                        .clip(RoundedCornerShape(2.dp))
+                                        .background(indicatorColor)
+                                )
+                            }
+                        }
                     }
                 }
-            }
-            }
 
-            when (selectedTabIndex) {
+                when (selectedTabIndex) {
                     0 -> ParaTiTabContent(
                         productos = productos,
                         onProductClick = onProductClick,
                         onAgregarClick = onAgregarClick,
                         onSeeMoreProductsClick = {
-                            selectedTabIndex = 1          // Cambia a la pestaña "Categorías"
-                            selectedCategoryName = null   // Muestra las 8 fotos de categorías
+                            selectedTabIndex = 1
+                            selectedCategoryName = null
                         },
                         cartProductIds = cartProductIds,
                         favoriteIds = favoriteIds,
@@ -301,22 +425,10 @@ fun HomeEcoTienda(
                     )
 
                     1 -> CategoriasTabContent(
-                        productos = productos,
-                        selectedCategory = selectedCategoryName,
                         onSelectCategory = { cat -> selectedCategoryName = cat },
-                        onBackToCategories = { selectedCategoryName = null },
-                        onProductClick = onProductClick,
-                        onAgregarClick = onAgregarClick,
-                        modifier = if (selectedCategoryName == null) {
-                            Modifier
-                                .weight(1f)
-                                .fillMaxWidth()
-                        } else {
-                            Modifier.fillMaxWidth()
-                        },
-                        cartProductIds = cartProductIds,
-                        favoriteIds = favoriteIds,
-                        onToggleFavorite = onToggleFavorite,
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth(),
                     )
 
                     2 -> EmprendedoresTabContent(
@@ -332,6 +444,7 @@ fun HomeEcoTienda(
                         onOpenArticle = onOpenArticle,
                         enableVerticalScroll = false,
                     )
+                }
             }
         }
     }
@@ -442,133 +555,178 @@ private fun SearchResultsInline(
 // Vista de Categorías con imágenes en cuadrícula (2x4 visible sin scroll)
 @Composable
 private fun CategoriasTabContent(
-    productos: List<Product>,
-    selectedCategory: String?,
     onSelectCategory: (String) -> Unit,
-    onBackToCategories: () -> Unit,
-    onProductClick: (Product) -> Unit,
-    onAgregarClick: (Product) -> Unit,
     modifier: Modifier = Modifier,
-    cartProductIds: Set<String> = emptySet(),
-    favoriteIds: Set<String> = emptySet(),
-    onToggleFavorite: (Product) -> Unit = {},
 ) {
-    Column(
-        modifier = if (selectedCategory == null) {
-            modifier
-        } else {
-            modifier.padding(bottom = 24.dp)
-        }
-    ) {
-        if (selectedCategory == null) {
-            // Cuadrícula 2x4 de las 8 categorías principales (cards de color sólido, sin imagen)
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                val chunkedCategories = categoryGridItems.chunked(2)
-                chunkedCategories.forEach { rowItems ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .weight(1f),
-                        horizontalArrangement = Arrangement.spacedBy(14.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        rowItems.forEach { item ->
-                            CategoryPhotoCard(
-                                item = item,
-                                onClick = { onSelectCategory(item.searchKeyword) },
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .fillMaxHeight()
-                            )
-                        }
-                        if (rowItems.size == 1) {
-                            Spacer(modifier = Modifier.weight(1f))
-                        }
+    Column(modifier = modifier) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            categoryGridItems.chunked(2).forEach { rowItems ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f),
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    rowItems.forEach { item ->
+                        CategoryPhotoCard(
+                            item = item,
+                            onClick = { onSelectCategory(item.searchKeyword) },
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                        )
+                    }
+                    if (rowItems.size == 1) {
+                        Spacer(modifier = Modifier.weight(1f))
                     }
                 }
             }
-        } else {
-            // Cuando se presiona una categoría, se muestran sus productos en la misma pantalla
-            Row(
+        }
+    }
+}
+
+@Composable
+private fun CategoryBrowseContent(
+    category: CategoryGridItem,
+    subcategories: List<String>,
+    selectedSubcategory: String,
+    products: List<Product>,
+    isLoading: Boolean,
+    onSubcategorySelected: (String) -> Unit,
+    onFilterClick: () -> Unit,
+    onProductClick: (Product) -> Unit,
+    onAgregarClick: (Product) -> Unit,
+    cartProductIds: Set<String>,
+    favoriteIds: Set<String>,
+    onToggleFavorite: (Product) -> Unit,
+) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = category.name,
+                modifier = Modifier.weight(1f),
+                style = CustomBrandTitleStyle.copy(
+                    fontSize = if (category.name.length > 20) 26.sp else 32.sp,
+                ),
+                color = forest500,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            IconButton(onClick = onFilterClick, modifier = Modifier.size(44.dp)) {
+                Icon(
+                    painter = painterResource(R.drawable.filter),
+                    contentDescription = "Filtrar productos de ${category.name}",
+                    tint = forest500,
+                    modifier = Modifier.size(26.dp),
+                )
+            }
+        }
+
+        Box(modifier = Modifier.fillMaxWidth()) {
+            HorizontalDivider(
+                modifier = Modifier.align(Alignment.BottomCenter),
+                thickness = 1.dp,
+                color = MaterialTheme.colorScheme.outlineVariant,
+            )
+            LazyRow(
+                modifier = Modifier.fillMaxWidth(),
+                contentPadding = PaddingValues(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(20.dp),
+            ) {
+                itemsIndexed(subcategories) { _, subcategory ->
+                    val isSelected = subcategory == selectedSubcategory
+                    Column(
+                        modifier = Modifier
+                            .width(IntrinsicSize.Max)
+                            .clip(RoundedCornerShape(4.dp))
+                            .clickable { onSubcategorySelected(subcategory) }
+                            .padding(top = 4.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Text(
+                            text = subcategory,
+                            color = if (isSelected) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                forest500
+                            },
+                            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                            fontSize = 15.sp,
+                            maxLines = 1,
+                        )
+                        Box(
+                            modifier = Modifier
+                                .padding(top = 4.dp)
+                                .fillMaxWidth()
+                                .height(3.dp)
+                                .clip(RoundedCornerShape(2.dp))
+                                .background(
+                                    if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent
+                                ),
+                        )
+                    }
+                }
+            }
+        }
+
+        when {
+            isLoading -> Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically
+                    .padding(32.dp),
+                contentAlignment = Alignment.Center,
             ) {
-                IconButton(onClick = onBackToCategories) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Volver",
-                        tint = MaterialTheme.colorScheme.onSurface
-                    )
-                }
-                Spacer(modifier = Modifier.width(6.dp))
+                CircularProgressIndicator()
+            }
+
+            products.isEmpty() -> Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(32.dp),
+                contentAlignment = Alignment.Center,
+            ) {
                 Text(
-                    text = "Categoría: $selectedCategory",
-                    style = MaterialTheme.typography.titleMedium.copy(
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 18.sp
-                    ),
-                    color = MaterialTheme.colorScheme.onSurface
+                    text = "No hay productos disponibles en esta categoría.",
+                    textAlign = TextAlign.Center,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
 
-            val categoryProducts = remember(productos, selectedCategory) {
-                val cat = selectedCategory.lowercase()
-                productos.filter {
-                    it.category.lowercase().contains(cat) ||
-                            (cat.contains("ropa") && (it.category.lowercase()
-                                .contains("ropa") || it.category.lowercase().contains("moda"))) ||
-                            (cat.contains("artesan") && (it.category.lowercase()
-                                .contains("artesan") || it.category.lowercase()
-                                .contains("decoraci"))) ||
-                            (cat.contains("aroma") && it.category.lowercase().contains("aroma"))
-                }
-            }
-
-            if (categoryProducts.isEmpty()) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(32.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = "No hay productos disponibles en esta categoría.",
-                        textAlign = TextAlign.Center,
-                        color = Color.Gray
-                    )
-                }
-            } else {
-                Column(
-                    modifier = Modifier.padding(horizontal = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
-                ) {
-                    val chunked = categoryProducts.chunked(2)
-                    chunked.forEach { rowProducts ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(14.dp)
-                        ) {
-                            rowProducts.forEach { product ->
-                                ProductCompactCard(
-                                    product = product,
-                                    onProductClick = { onProductClick(product) },
-                                    onAgregarClick = { onAgregarClick(product) },
-                                    modifier = Modifier.weight(1f),
-                                    inCart = cartProductIds.contains(product.id),
-                                    isFavorite = favoriteIds.contains(product.id),
-                                    onFavoriteClick = { onToggleFavorite(product) },
-                                )
-                            }
-                            if (rowProducts.size == 1) {
-                                Spacer(modifier = Modifier.weight(1f))
-                            }
+            else -> Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                products.chunked(2).forEach { rowProducts ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    ) {
+                        rowProducts.forEach { product ->
+                            ProductCompactCard(
+                                product = product,
+                                onProductClick = { onProductClick(product) },
+                                onAgregarClick = { onAgregarClick(product) },
+                                modifier = Modifier.weight(1f),
+                                inCart = cartProductIds.contains(product.id),
+                                isFavorite = favoriteIds.contains(product.id),
+                                onFavoriteClick = { onToggleFavorite(product) },
+                            )
+                        }
+                        if (rowProducts.size == 1) {
+                            Spacer(modifier = Modifier.weight(1f))
                         }
                     }
                 }

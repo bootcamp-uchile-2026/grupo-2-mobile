@@ -1,12 +1,14 @@
 package cl.uchile.dcc.mobile.ecotienda.data.repository
 
+import android.util.Log
 import cl.uchile.dcc.mobile.ecotienda.data.database.User
 import cl.uchile.dcc.mobile.ecotienda.data.database.UserDAO
 import cl.uchile.dcc.mobile.ecotienda.data.network.ApiRepository
 import cl.uchile.dcc.mobile.ecotienda.data.network.AuthApiService
 import cl.uchile.dcc.mobile.ecotienda.data.network.dto.LoginDto
-import android.util.Log
+import java.io.IOException
 import kotlin.coroutines.cancellation.CancellationException
+import retrofit2.HttpException
 
 data class LoginResults(
     val user: User,
@@ -14,6 +16,13 @@ data class LoginResults(
     val customerId: Long?,
     val role: String?,
 )
+
+sealed interface LoginOutcome {
+    data class Success(val result: LoginResults) : LoginOutcome
+    data object InvalidCredentials : LoginOutcome
+    data object NetworkError : LoginOutcome
+    data class UnexpectedError(val message: String) : LoginOutcome
+}
 
 class UserRepository(
     private val userDao: UserDAO,
@@ -24,8 +33,7 @@ class UserRepository(
         return userDao.addUser(user) != -1L
     }
 
-    suspend fun loginUser(email: String, pass: String): LoginResults? {
-
+    suspend fun loginUser(email: String, pass: String): LoginOutcome {
         return try {
             val response = authApi.login(
                 LoginDto(
@@ -34,23 +42,35 @@ class UserRepository(
                 )
             )
             val account = response.user
-            LoginResults(
-                user = User(
-                    id = account.customerId ?: account.id,
-                    email = account.email,
-                    password = "",
-                    name = listOfNotNull(account.firstName, account.lastName)
-                        .filter { it.isNotBlank() }
-                        .joinToString(" ")
-                ),
-                accessToken = response.accessToken,
-                customerId = account.customerId ?: account.id, // <-- Fallback clave para que no sea null
-                role = account.role,
+            LoginOutcome.Success(
+                LoginResults(
+                    user = User(
+                        id = account.customerId ?: account.id,
+                        email = account.email,
+                        password = "",
+                        name = listOfNotNull(account.firstName, account.lastName)
+                            .filter { it.isNotBlank() }
+                            .joinToString(" ")
+                    ),
+                    accessToken = response.accessToken,
+                    customerId = account.customerId ?: account.id, // <-- Fallback clave para que no sea null
+                    role = account.role,
+                )
             )
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: HttpException) {
+            Log.e("EcoTiendaLogin", "Error HTTP en login: ${error.code()}", error)
+            when (error.code()) {
+                400, 401, 403 -> LoginOutcome.InvalidCredentials
+                else -> LoginOutcome.UnexpectedError("Error del servidor (${error.code()}). Intenta nuevamente.")
+            }
+        } catch (error: IOException) {
+            Log.e("EcoTiendaLogin", "Error de red en login", error)
+            LoginOutcome.NetworkError
         } catch (error: Exception) {
-            if (error is CancellationException) throw error
-            Log.e("EcoTiendaLogin", "Fallo el login", error)
-            null
+            Log.e("EcoTiendaLogin", "Fallo inesperado en login", error)
+            LoginOutcome.UnexpectedError("No se pudo iniciar sesión. Intenta nuevamente.")
         }
     }
 }

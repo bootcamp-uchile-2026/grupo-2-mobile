@@ -8,6 +8,7 @@ import androidx.lifecycle.viewModelScope
 import cl.uchile.dcc.mobile.ecotienda.data.database.BuenOrigenDatabase
 import cl.uchile.dcc.mobile.ecotienda.data.database.User
 import cl.uchile.dcc.mobile.ecotienda.data.repository.BuenOrigenDataRepository
+import cl.uchile.dcc.mobile.ecotienda.data.repository.LoginOutcome
 import cl.uchile.dcc.mobile.ecotienda.data.repository.UserRepository
 import cl.uchile.dcc.mobile.ecotienda.data.repository.userPreferencesDataStore
 import cl.uchile.dcc.mobile.ecotienda.ui.screenstates.AuthUIState
@@ -258,40 +259,60 @@ class AuthViewModel(
 
         viewModelScope.launch {
             _state.update { it.copy(login = LoginScreenState.Loading) }
-            val session = userRepository.loginUser(form.email.trim(), form.password)
-
-            if (session != null) {
-                val user = session.user
-                configRepo.saveSession(
-                    isLoggedIn = true,
-                    isGuest = false,
-                    email = user.email,
-                    name = user.name,
-                    accessToken = session.accessToken,
-                    customerId = session.customerId,
-                    role = session.role,
-                )
-                savedStateHandle["user_email"] = user.email
-                savedStateHandle["is_logged_in"] = true
-                savedStateHandle["is_guest"] = false
-
-                _state.update {
-                    it.copy(
-                        login = LoginScreenState.Success(user.email),
+            when (val outcome = userRepository.loginUser(form.email.trim(), form.password)) {
+                is LoginOutcome.Success -> {
+                    val session = outcome.result
+                    val user = session.user
+                    configRepo.saveSession(
                         isLoggedIn = true,
                         isGuest = false,
-                        userEmail = user.email,
-                        userRole = session.role,
+                        email = user.email,
+                        name = user.name,
+                        accessToken = session.accessToken,
                         customerId = session.customerId,
-                        showLoginSheet = false,
+                        role = session.role,
                     )
+                    savedStateHandle["user_email"] = user.email
+                    savedStateHandle["is_logged_in"] = true
+                    savedStateHandle["is_guest"] = false
+
+                    _state.update {
+                        it.copy(
+                            login = LoginScreenState.Success(user.email),
+                            isLoggedIn = true,
+                            isGuest = false,
+                            userEmail = user.email,
+                            userRole = session.role,
+                            customerId = session.customerId,
+                            showLoginSheet = false,
+                        )
+                    }
                 }
-            } else {
-                _state.update {
-                    it.copy(
-                        login = LoginScreenState.Error("Credenciales inválidas"),
-                        form = it.form.copy(passwordError = "Error al ingresar a la aplicación o registrar usuario")
-                    )
+                LoginOutcome.InvalidCredentials -> {
+                    val message = "Email o contraseña incorrectos"
+                    _state.update {
+                        it.copy(
+                            login = LoginScreenState.Error(message),
+                            form = it.form.copy(passwordError = message)
+                        )
+                    }
+                }
+                LoginOutcome.NetworkError -> {
+                    val message = "No se pudo conectar con el servidor. Revisa tu conexión e intenta nuevamente."
+                    _state.update {
+                        it.copy(
+                            login = LoginScreenState.Error(message),
+                            form = it.form.copy(passwordError = message)
+                        )
+                    }
+                }
+                is LoginOutcome.UnexpectedError -> {
+                    _state.update {
+                        it.copy(
+                            login = LoginScreenState.Error(outcome.message),
+                            form = it.form.copy(passwordError = outcome.message)
+                        )
+                    }
                 }
             }
         }

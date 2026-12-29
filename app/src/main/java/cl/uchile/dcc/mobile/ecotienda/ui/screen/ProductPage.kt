@@ -42,13 +42,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.zIndex
+import androidx.compose.ui.unit.DpOffset
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import cl.uchile.dcc.mobile.ecotienda.R
@@ -56,6 +61,11 @@ import cl.uchile.dcc.mobile.ecotienda.data.database.Product
 import cl.uchile.dcc.mobile.ecotienda.data.network.dto.ProductReviewDto
 import cl.uchile.dcc.mobile.ecotienda.ui.component.FootprintCards
 import cl.uchile.dcc.mobile.ecotienda.ui.component.RemoteImage
+import cl.uchile.dcc.mobile.ecotienda.ui.theme.PriceLargeStyle
+import cl.uchile.dcc.mobile.ecotienda.ui.theme.PriceMediumStyle
+import cl.uchile.dcc.mobile.ecotienda.ui.theme.PriceSmallStyle
+import cl.uchile.dcc.mobile.ecotienda.ui.theme.forest500
+import cl.uchile.dcc.mobile.ecotienda.ui.theme.success500
 import cl.uchile.dcc.mobile.ecotienda.utils.formatAsCurrency
 import java.util.Locale
 
@@ -96,52 +106,77 @@ fun ProductPage(
     val maxUnits = minOf(3, product.stock).coerceAtLeast(0)
     val canBuy = product.available && maxUnits > 0
     val safeQuantity = quantity.coerceIn(1, maxUnits.coerceAtLeast(1))
-    val isClothing = product.category.contains("ropa", ignoreCase = true)
+    val isClothing = product.category.contains("ropa", ignoreCase = true) ||
+            product.category.equals("Moda Natural", ignoreCase = true)
     val listPrice = product.listPrice
     val hasOffer = listPrice > product.price && product.price > 0
     val savings = if (hasOffer) (listPrice - product.price) * safeQuantity else 0
     val tabs = listOf("Sustentabilidad", "Materiales", "Elaboración", "Reseñas")
     Column(
-        modifier = modifier.fillMaxSize().background(Color(0xFFFFFFFF)),
+        modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(64.dp)
+                .background(MaterialTheme.colorScheme.background)
+                .zIndex(1f)
+                .padding(horizontal = 16.dp, vertical = 8.dp),
         ) {
             CircleIconButton(
                 onClick = onBack,
-                icon = Icons.AutoMirrored.Filled.ArrowBack,
+                iconRes = R.drawable.caret_left,
                 contentDescription = "Volver",
+                containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
+                borderColor = MaterialTheme.colorScheme.secondary,
+                buttonSize = 48.dp,
+                showShadow = true,
+                modifier = Modifier.align(Alignment.CenterStart),
             )
             Text(
                 text = "Detalles",
-                modifier = Modifier.weight(1f).padding(end = 8.dp),
+                modifier = Modifier.align(Alignment.Center),
                 textAlign = TextAlign.Center,
-                style = androidx.compose.ui.text.TextStyle(
-                    fontFamily = androidx.compose.ui.text.font.FontFamily.Serif,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 28.sp,
-                ),
-                color = Color(0xFF1C3224),
+                style = MaterialTheme.typography.headlineSmall,
+                color = MaterialTheme.colorScheme.onSurface,
             )
-            CircleIconButton(
-                onClick = onTakePhoto,
-                icon = Icons.Filled.PhotoCamera,
-                contentDescription = "Sacar foto de la etiqueta",
-            )
-            CircleIconButton(
-                onClick = onOpenCart,
-                icon = Icons.Outlined.ShoppingCart,
-                iconRes = R.drawable.cart,
-                contentDescription = "Carrito",
-            )
+            Row(
+                modifier = Modifier.align(Alignment.CenterEnd),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                CircleIconButton(
+                    onClick = onTakePhoto,
+                    icon = Icons.Filled.PhotoCamera,
+                    contentDescription = "Sacar foto de la etiqueta",
+                    buttonSize = 40.dp,
+                )
+                CircleIconButton(
+                    onClick = onOpenCart,
+                    icon = Icons.Outlined.ShoppingCart,
+                    iconRes = R.drawable.cart,
+                    contentDescription = "Carrito",
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    iconTint = MaterialTheme.colorScheme.onPrimary,
+                    buttonSize = 48.dp,
+                    showShadow = true,
+                )
+            }
         }
 
         Column(
-            modifier = Modifier.weight(1f).verticalScroll(scrollState),
+            modifier = Modifier
+                .weight(1f)
+                .verticalScroll(scrollState),
         ) {
             Box(
-                modifier = Modifier.fillMaxWidth().height(330.dp).padding(horizontal = 8.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(330.dp)
+                    .padding(horizontal = 16.dp)
+                    .clip(RoundedCornerShape(24.dp))
+                    .background(MaterialTheme.colorScheme.surfaceVariant),
                 contentAlignment = Alignment.Center,
             ) {
                 RemoteImage(
@@ -153,7 +188,9 @@ fun ProductPage(
             }
 
             Row(
-                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 8.dp),
                 horizontalArrangement = Arrangement.Center,
             ) {
                 repeat(4) { index ->
@@ -168,23 +205,18 @@ fun ProductPage(
             }
 
             Column(
-                modifier = Modifier.padding(horizontal = 20.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.padding(horizontal = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Text(
                     text = product.category.uppercase(),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = Color(0xFF66645F),
-                    letterSpacing = 0.5.sp,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Text(
                     text = product.productName,
-                    style = androidx.compose.ui.text.TextStyle(
-                        fontFamily = androidx.compose.ui.text.font.FontFamily.Serif,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 28.sp,
-                    ),
-                    color = Color(0xFF1C3224),
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = MaterialTheme.colorScheme.onSurface,
                 )
 
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -194,7 +226,7 @@ fun ProductPage(
 
                 if (isClothing) {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("Talla", color = Color(0xFF66645F), fontSize = 16.sp)
+                        Text("Talla", style = MaterialTheme.typography.bodyMedium)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             listOf("S", "M", "L", "XL").forEach { size ->
                                 SizeChip(label = size, selected = sizeLabel == size, onClick = { sizeLabel = size })
@@ -204,7 +236,7 @@ fun ProductPage(
                 }
 
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Cantidad", color = Color(0xFF66645F), fontSize = 16.sp)
+                    Text("Cantidad", style = MaterialTheme.typography.bodyMedium)
                     ReferenceQuantityStepper(
                         quantity = if (canBuy) safeQuantity else 0,
                         onMinus = { if (safeQuantity > 1) quantity = safeQuantity - 1 },
@@ -214,13 +246,13 @@ fun ProductPage(
 
                 Text(
                     text = "Tu Huella Verde",
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 18.sp,
-                    color = Color(0xFF1C3224),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
                 )
                 FootprintCards(
                     co2Kg = product.co2Avoided * safeQuantity,
                     greenPoints = product.greenPoints * safeQuantity,
+                    compact = true,
                 )
 
                 ReferencePriceSummary(
@@ -232,17 +264,17 @@ fun ProductPage(
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Button(
                         onClick = { if (!alreadyInCart) onAddToCart(product, safeQuantity) },
                         enabled = canBuy && !alreadyInCart,
-                        modifier = Modifier.weight(1f).height(52.dp),
+                        modifier = Modifier.weight(1f).height(48.dp),
                         shape = RoundedCornerShape(28.dp),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = Color(0xFFB66A45),
-                            contentColor = Color.White,
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary,
                         ),
                     ) {
                         Row(
@@ -256,8 +288,7 @@ fun ProductPage(
                             )
                             Text(
                                 text = if (alreadyInCart) "Agregado" else "Añadir al carrito",
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 16.sp,
+                                style = MaterialTheme.typography.labelLarge,
                             )
                         }
                     }
@@ -265,17 +296,18 @@ fun ProductPage(
                         onClick = onToggleFavorite,
                         iconRes = if (isFavorite) R.drawable.heart_filled else R.drawable.heart,
                         contentDescription = if (isFavorite) "Quitar de favoritos" else "Agregar a favoritos",
+                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                        iconTint = if (isFavorite) success500 else forest500,
+                        borderColor = MaterialTheme.colorScheme.secondary,
+                        buttonSize = 52.dp,
+                        showShadow = true,
                     )
                 }
 
                 Text(
                     text = "Descripción",
-                    style = androidx.compose.ui.text.TextStyle(
-                        fontFamily = androidx.compose.ui.text.font.FontFamily.Serif,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 22.sp,
-                    ),
-                    color = Color(0xFF1C3224),
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
                 )
 
                 Row(modifier = Modifier.fillMaxWidth()) {
@@ -288,8 +320,9 @@ fun ProductPage(
                             Text(
                                 text = title,
                                 modifier = Modifier.padding(vertical = 8.dp),
-                                color = if (selected) Color(0xFF7A6A3A) else Color(0xFF66645F),
-                                fontSize = 11.sp,
+                                color = if (selected) MaterialTheme.colorScheme.primary
+                                else MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = MaterialTheme.typography.labelSmall,
                                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
                             )
                             Box(
@@ -304,13 +337,13 @@ fun ProductPage(
                     0 -> SustainabilitySection()
                     1 -> Text(
                         text = "El detalle de materiales llega con la ficha del producto.",
-                        color = Color(0xFF66645F),
-                        lineHeight = 22.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodyMedium,
                     )
                     2 -> Text(
                         text = product.description.ifBlank { "Todavía no hay una descripción de la elaboración." },
-                        color = Color(0xFF66645F),
-                        lineHeight = 22.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodyMedium,
                     )
                     else -> RatingSection(reviews, reviewsLoading)
                 }
@@ -625,9 +658,9 @@ private fun InfoBadge(text: String, borderColor: Color) {
     ) {
         Text(
             text = text,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-            color = Color(0xFF1C3224),
-            fontSize = 13.sp,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+            color = MaterialTheme.colorScheme.onSurface,
+            style = MaterialTheme.typography.labelSmall,
         )
     }
 }
@@ -639,12 +672,12 @@ private fun ReferenceQuantityStepper(
     onPlus: () -> Unit,
 ) {
     Row(
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
             modifier = Modifier
-                .size(58.dp)
+                .size(50.dp)
                 .border(1.dp, Color(0xFF9C9A92), RoundedCornerShape(12.dp))
                 .clickable(onClick = onMinus),
             contentAlignment = Alignment.Center,
@@ -654,13 +687,12 @@ private fun ReferenceQuantityStepper(
         Text(
             text = quantity.toString(),
             modifier = Modifier.padding(horizontal = 8.dp),
-            fontSize = 18.sp,
-            fontWeight = FontWeight.Medium,
-            color = Color(0xFF1C3224),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurface,
         )
         Box(
             modifier = Modifier
-                .size(58.dp)
+                .size(50.dp)
                 .border(1.dp, Color(0xFF9C9A92), RoundedCornerShape(12.dp))
                 .clickable(onClick = onPlus),
             contentAlignment = Alignment.Center,
@@ -684,37 +716,41 @@ private fun ReferencePriceSummary(
     ) {
         Column {
             if (hasOffer) {
-                Text("Precio Especial", color = Color(0xFF66645F), fontSize = 13.sp)
+                Text(
+                    "Precio Especial",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.labelMedium,
+                )
                 Text(
                     text = listPrice.formatAsCurrency(),
-                    color = Color(0xFF66645F),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textDecoration = TextDecoration.LineThrough,
-                    fontSize = 14.sp,
+                    style = PriceSmallStyle,
                 )
             }
             Text(
                 text = price.formatAsCurrency(),
-                fontFamily = androidx.compose.ui.text.font.FontFamily.Serif,
-                fontWeight = FontWeight.Bold,
-                fontSize = 26.sp,
-                color = Color(0xFF1C3224),
+                style = PriceLargeStyle,
+                color = MaterialTheme.colorScheme.onSurface,
             )
             if (savings > 0) {
                 Text(
                     text = "Ahorras ${savings.formatAsCurrency()} en esta compra",
-                    color = Color(0xFFB66A45),
-                    fontSize = 13.sp,
+                    color = MaterialTheme.colorScheme.primary,
+                    style = MaterialTheme.typography.bodySmall,
                 )
             }
         }
         Column(horizontalAlignment = Alignment.End) {
-            Text("Subtotal", color = Color(0xFF66645F), fontSize = 15.sp)
+            Text(
+                "Subtotal",
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.labelMedium,
+            )
             Text(
                 text = price.formatAsCurrency(),
-                fontFamily = androidx.compose.ui.text.font.FontFamily.Serif,
-                fontWeight = FontWeight.Bold,
-                fontSize = 24.sp,
-                color = Color(0xFF1C3224),
+                style = PriceMediumStyle,
+                color = MaterialTheme.colorScheme.onSurface,
             )
         }
     }
@@ -722,7 +758,7 @@ private fun ReferencePriceSummary(
 
 @Composable
 private fun SustainabilitySection() {
-    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         SustainabilityItem(
             icon = "♻",
             title = "Reciclado",
@@ -735,34 +771,48 @@ private fun SustainabilitySection() {
         )
         Text(
             text = "Una elección más consciente",
-            fontWeight = FontWeight.Bold,
-            fontSize = 20.sp,
-            color = Color(0xFF1C3224),
+            style = MaterialTheme.typography.titleLarge,
+            color = MaterialTheme.colorScheme.onSurface,
         )
         Text(
             text = "Una prenda que busca generar un impacto positivo a través de sus materiales y elaboración.",
-            color = Color(0xFF66645F),
-            lineHeight = 22.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodyMedium,
         )
     }
 }
 
 @Composable
 private fun SustainabilityItem(icon: String, title: String, body: String) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             Surface(
                 shape = CircleShape,
-                color = Color(0xFFF0EDEA),
-                modifier = Modifier.size(28.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant,
+                modifier = Modifier.size(26.dp),
             ) {
                 Box(contentAlignment = Alignment.Center) {
-                    Text(icon, fontSize = 14.sp, color = Color(0xFF1C3224))
+                    Text(
+                        icon,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
                 }
             }
-            Text(title, fontWeight = FontWeight.Bold, fontSize = 18.sp, color = Color(0xFF1C3224))
+            Text(
+                title,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
         }
-        Text(body, color = Color(0xFF66645F), lineHeight = 22.sp)
+        Text(
+            body,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodyMedium,
+        )
     }
 }
 
@@ -844,12 +894,35 @@ private fun CircleIconButton(
     contentDescription: String,
     icon: ImageVector? = null,
     iconRes: Int? = null,
+    containerColor: Color = MaterialTheme.colorScheme.surface,
+    iconTint: Color = MaterialTheme.colorScheme.onSurface,
+    borderColor: Color? = null,
+    buttonSize: Dp = 40.dp,
+    showShadow: Boolean = false,
+    modifier: Modifier = Modifier,
 ) {
     Box(
-        modifier = Modifier
-            .size(40.dp)
+        modifier = modifier
+            .size(buttonSize)
+            .then(
+                if (showShadow) {
+                    Modifier.dropShadow(
+                        shape = CircleShape,
+                        shadow = Shadow(
+                            radius = 5.dp,
+                            color = Color.Black.copy(alpha = 0.2f),
+                            offset = DpOffset(0.dp, 3.dp),
+                        ),
+                    )
+                } else {
+                    Modifier
+                }
+            )
             .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.surface)
+            .background(containerColor)
+            .then(
+                borderColor?.let { Modifier.border(1.dp, it, CircleShape) } ?: Modifier
+            )
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
@@ -857,14 +930,14 @@ private fun CircleIconButton(
             Icon(
                 painter = painterResource(iconRes),
                 contentDescription = contentDescription,
-                tint = MaterialTheme.colorScheme.onSurface,
+                tint = iconTint,
                 modifier = Modifier.size(20.dp),
             )
         } else {
             Icon(
                 imageVector = icon!!,
                 contentDescription = contentDescription,
-                tint = MaterialTheme.colorScheme.onSurface,
+                tint = iconTint,
                 modifier = Modifier.size(20.dp),
             )
         }
