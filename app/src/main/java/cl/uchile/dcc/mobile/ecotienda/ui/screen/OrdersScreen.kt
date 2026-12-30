@@ -56,7 +56,6 @@ import cl.uchile.dcc.mobile.ecotienda.ui.theme.forest500
 import cl.uchile.dcc.mobile.ecotienda.ui.theme.neutral500
 import cl.uchile.dcc.mobile.ecotienda.ui.theme.neutral800
 import cl.uchile.dcc.mobile.ecotienda.ui.theme.outlineVariantLight
-import cl.uchile.dcc.mobile.ecotienda.ui.theme.sage100
 import cl.uchile.dcc.mobile.ecotienda.utils.formatAsCurrency
 
 @Composable
@@ -207,7 +206,7 @@ internal fun PurchaseScreenHeader(
             Surface(
                 onClick = onBack,
                 shape = CircleShape,
-                color = sage100,
+                color = MaterialTheme.colorScheme.secondaryContainer,
                 modifier = Modifier
                     .size(46.dp)
                     .align(Alignment.CenterStart),
@@ -216,25 +215,22 @@ internal fun PurchaseScreenHeader(
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = "Volver",
-                        tint = forest500,
+                        tint = MaterialTheme.colorScheme.onSecondaryContainer,
                         modifier = Modifier.size(20.dp),
                     )
                 }
             }
             Text(
                 text = title,
-                style = CustomBrandTitleStyle.copy(
-                    fontSize = 32.sp,
-                    lineHeight = 36.sp,
-                    color = forest500,
-                ),
+                style = MaterialTheme.typography.headlineLarge,
+                color = MaterialTheme.colorScheme.onBackground,
                 textAlign = TextAlign.Center,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 56.dp),
             )
         }
-        HorizontalDivider(color = outlineVariantLight)
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     }
 }
 

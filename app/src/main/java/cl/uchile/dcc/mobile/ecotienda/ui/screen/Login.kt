@@ -82,7 +82,8 @@ fun Login(
     onBack: () -> Unit,
     authViewModel: AuthViewModel = viewModel(), // Viewmodel de Login
     onSuccess: () -> Unit = {},
-    onSignUp: () -> Unit = {}
+    onSignUp: () -> Unit = {},
+    onForgotPassword: () -> Unit = {},
 ) {
     // Observamos el estado global de autenticación
     val user by authViewModel.state.collectAsState()
@@ -312,7 +313,7 @@ fun Login(
             }
             ClickableText(
                 text = forgotPasswordText,
-                onClick = { },
+                onClick = { onForgotPassword() },
                 style = CustomBrandParagraph.copy(
                     fontSize = 13.sp,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),

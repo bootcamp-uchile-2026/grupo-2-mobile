@@ -64,7 +64,7 @@ import cl.uchile.dcc.mobile.ecotienda.ui.theme.terracotta500
 import cl.uchile.dcc.mobile.ecotienda.viewmodel.AuthViewModel
 import kotlinx.coroutines.delay
 
-private const val SignupTestCode = "12345"
+internal const val MockVerificationCode = "12345"
 
 private enum class SignupStep {
     PersonalDetails,
@@ -243,7 +243,7 @@ fun Signup(
                 )
                 Spacer(modifier = Modifier.height(14.dp))
                 Text(
-                    text = "Código de prueba local: $SignupTestCode",
+                    text = "Código de prueba local: $MockVerificationCode",
                     style = MaterialTheme.typography.bodySmall,
                     color = neutral600,
                 )
@@ -255,7 +255,7 @@ fun Signup(
                     enabled = code.length == 5 && !loading,
                     loading = loading,
                     onClick = {
-                        if (code == SignupTestCode) {
+                        if (code == MockVerificationCode) {
                             error = null
                             step = SignupStep.CreatePassword
                         } else {
@@ -373,7 +373,7 @@ fun Signup(
     }
 }
 
-private val EMAIL_PATTERN = Regex("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$")
+internal val EMAIL_PATTERN = Regex("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$")
 
 @Composable
 private fun SignupProgress(currentStep: Int) {
@@ -435,7 +435,7 @@ private fun signupFieldColors() = OutlinedTextFieldDefaults.colors(
 )
 
 @Composable
-private fun SignupCodeInput(
+internal fun SignupCodeInput(
     code: String,
     onCodeChange: (String) -> Unit,
 ) {
@@ -464,13 +464,13 @@ private fun SignupCodeInput(
                                 .weight(1f)
                                 .fillMaxSize()
                                 .clip(RoundedCornerShape(14.dp))
-                                .background(Color.White)
+                                .background(MaterialTheme.colorScheme.surface)
                                 .border(
                                     width = if (index == code.length && code.length < 5) 2.dp else 1.dp,
                                     color = if (index == code.length && code.length < 5) {
-                                        terracotta500
+                                        MaterialTheme.colorScheme.primary
                                     } else {
-                                        neutral400
+                                        MaterialTheme.colorScheme.outline
                                     },
                                     shape = RoundedCornerShape(14.dp),
                                 ),
@@ -480,7 +480,7 @@ private fun SignupCodeInput(
                                 Text(
                                     text = code[index].toString(),
                                     style = MaterialTheme.typography.headlineSmall,
-                                    color = forest500,
+                                    color = MaterialTheme.colorScheme.onSurface,
                                 )
                             }
                         }

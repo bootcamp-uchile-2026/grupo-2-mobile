@@ -1,6 +1,8 @@
 package cl.uchile.dcc.mobile.ecotienda.ui.screen
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -8,34 +10,33 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import cl.uchile.dcc.mobile.ecotienda.data.model.ArticleDetail
 import cl.uchile.dcc.mobile.ecotienda.data.model.ArticleSummary
 import cl.uchile.dcc.mobile.ecotienda.data.model.formatArticleDate
 import cl.uchile.dcc.mobile.ecotienda.ui.component.BlogImage
-import cl.uchile.dcc.mobile.ecotienda.ui.theme.CustomBrandTitleStyle
 
 @Composable
 fun BlogScreen(
     articles: List<ArticleSummary>,
     isLoading: Boolean,
     error: String?,
-    onBack: () -> Unit,
     onOpenArticle: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -43,21 +44,12 @@ fun BlogScreen(
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 8.dp),
+            .padding(horizontal = 20.dp, vertical = 20.dp),
     ) {
-        IconButton(onClick = onBack) {
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                contentDescription = "Volver",
-                tint = MaterialTheme.colorScheme.primary,
-            )
-        }
         Text(
             text = "Blog",
-            style = CustomBrandTitleStyle.copy(
-                fontSize = 32.sp,
-                textAlign = TextAlign.Center,
-            ),
+            style = MaterialTheme.typography.headlineLarge,
+            textAlign = TextAlign.Center,
             color = MaterialTheme.colorScheme.onBackground,
             modifier = Modifier.fillMaxWidth(),
         )
@@ -81,21 +73,31 @@ fun BlogScreen(
                 )
             }
             articles.isEmpty() -> {
-                Text(
-                    text = error ?: "Todavía no hay artículos.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
+                Surface(
                     modifier = Modifier.fillMaxWidth(),
-                )
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                ) {
+                    Text(
+                        text = error ?: "Todavía no hay artículos.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(24.dp),
+                    )
+                }
             }
             else -> {
-                articles.forEach { article ->
-                    BlogListItem(
-                        article = article,
-                        onClick = { onOpenArticle(article.id) },
-                    )
-                    Spacer(modifier = Modifier.height(22.dp))
+                Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    articles.forEach { article ->
+                        BlogListItem(
+                            article = article,
+                            onClick = { onOpenArticle(article.id) },
+                        )
+                    }
                 }
             }
         }
@@ -107,38 +109,42 @@ private fun BlogListItem(
     article: ArticleSummary,
     onClick: () -> Unit,
 ) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick),
+    Surface(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
-        BlogImage(
-            imageUrl = article.imageUrl,
-            contentDescription = article.title,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(180.dp),
-        )
-        Spacer(modifier = Modifier.height(10.dp))
-        Text(
-            text = article.title,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onBackground,
-        )
-        if (article.publishedAt.isNotBlank()) {
+        Column(modifier = Modifier.padding(14.dp)) {
+            BlogImage(
+                imageUrl = article.imageUrl,
+                contentDescription = article.title,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(180.dp),
+            )
+            Spacer(modifier = Modifier.height(12.dp))
             Text(
-                text = formatArticleDate(article.publishedAt),
+                text = article.title,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            if (article.publishedAt.isNotBlank()) {
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = formatArticleDate(article.publishedAt),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = article.summary,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        Spacer(modifier = Modifier.height(6.dp))
-        Text(
-            text = article.summary,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onBackground,
-        )
     }
 }
 
@@ -154,15 +160,24 @@ fun ArticleScreen(
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 8.dp),
+            .padding(horizontal = 20.dp, vertical = 12.dp),
     ) {
-        IconButton(onClick = onBack) {
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                contentDescription = "Volver",
-                tint = MaterialTheme.colorScheme.primary,
-            )
+        Surface(
+            onClick = onBack,
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.secondaryContainer,
+            modifier = Modifier.size(44.dp),
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = "Volver",
+                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
         }
+        Spacer(modifier = Modifier.height(16.dp))
         when {
             isLoading && detail == null -> {
                 CircularProgressIndicator(
@@ -173,19 +188,27 @@ fun ArticleScreen(
                 )
             }
             detail == null -> {
-                Text(
-                    text = error ?: "No pudimos abrir el artículo.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                ) {
+                    Text(
+                        text = error ?: "No pudimos abrir el artículo.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(24.dp),
+                    )
+                }
             }
             else -> {
                 Text(
                     text = detail.title,
-                    style = CustomBrandTitleStyle.copy(
-                        fontSize = 28.sp,
-                        lineHeight = 34.sp,
-                    ),
+                    style = MaterialTheme.typography.headlineMedium,
                     color = MaterialTheme.colorScheme.onBackground,
                 )
                 Spacer(modifier = Modifier.height(8.dp))
@@ -193,21 +216,21 @@ fun ArticleScreen(
                     if (detail.author.isNotBlank()) {
                         Text(
                             text = detail.author,
-                            style = MaterialTheme.typography.bodySmall,
+                            style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                     if (detail.author.isNotBlank() && detail.publishedAt.isNotBlank()) {
                         Text(
                             text = "  ·  ",
-                            style = MaterialTheme.typography.bodySmall,
+                            style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                     if (detail.publishedAt.isNotBlank()) {
                         Text(
                             text = formatArticleDate(detail.publishedAt),
-                            style = MaterialTheme.typography.bodySmall,
+                            style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
@@ -221,12 +244,19 @@ fun ArticleScreen(
                         .height(200.dp),
                 )
                 Spacer(modifier = Modifier.height(16.dp))
-                Text(
-                    text = detail.content.ifBlank { detail.summary },
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onBackground,
-                    lineHeight = 24.sp,
-                )
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                ) {
+                    Text(
+                        text = detail.content.ifBlank { detail.summary },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.padding(18.dp),
+                    )
+                }
                 Spacer(modifier = Modifier.height(24.dp))
             }
         }

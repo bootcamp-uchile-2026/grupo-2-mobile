@@ -31,16 +31,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import cl.uchile.dcc.mobile.ecotienda.data.model.ArticleSummary
-import cl.uchile.dcc.mobile.ecotienda.ui.theme.CustomBrandTitleStyle
 import coil3.compose.SubcomposeAsyncImage
 
 @Composable
@@ -69,11 +65,8 @@ fun BlogPreviewSection(
     ) {
         Text(
             text = "Lo último en nuestro blog",
-            style = CustomBrandTitleStyle.copy(
-                fontSize = 30.sp,
-                lineHeight = 36.sp,
-                textAlign = TextAlign.Center,
-            ),
+            style = MaterialTheme.typography.headlineMedium,
+            textAlign = TextAlign.Center,
             color = MaterialTheme.colorScheme.onBackground,
         )
         Spacer(modifier = Modifier.height(8.dp))
@@ -142,8 +135,7 @@ fun BlogPreviewSection(
             Spacer(modifier = Modifier.width(8.dp))
             Text(
                 text = "Ver el Blog",
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 16.sp,
+                style = MaterialTheme.typography.labelLarge,
             )
         }
     }
@@ -159,7 +151,7 @@ fun BlogImage(
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(16.dp))
-            .background(Color(0xFFD5D5D5)),
+            .background(MaterialTheme.colorScheme.surfaceVariant),
         contentAlignment = Alignment.Center,
     ) {
         if (imageUrl.isBlank()) {
@@ -178,7 +170,7 @@ fun BlogImage(
             Icon(
                 imageVector = Icons.Filled.PlayArrow,
                 contentDescription = null,
-                tint = Color(0xFF3A3A3A),
+                tint = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.size(48.dp),
             )
         }
@@ -210,7 +202,6 @@ private fun BlogPreviewCard(
             textAlign = TextAlign.Center,
             maxLines = 4,
             overflow = TextOverflow.Ellipsis,
-            lineHeight = 18.sp,
         )
         Spacer(modifier = Modifier.height(8.dp))
         ReadMoreLink(onClick = { onOpenArticle(article.id) })
@@ -254,10 +245,10 @@ private fun BlogFeaturedCard(
 private fun ReadMoreLink(onClick: () -> Unit) {
     Text(
         text = "Leer más",
-        style = MaterialTheme.typography.bodyMedium.copy(
+        style = MaterialTheme.typography.labelMedium.copy(
             textDecoration = TextDecoration.Underline,
         ),
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        color = MaterialTheme.colorScheme.primary,
         modifier = Modifier.clickable(onClick = onClick),
     )
 }
@@ -272,7 +263,7 @@ private fun BlogImagePlaceholder(modifier: Modifier = Modifier) {
             Icon(
                 imageVector = Icons.Outlined.Image,
                 contentDescription = null,
-                tint = Color.White,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(56.dp),
             )
         }

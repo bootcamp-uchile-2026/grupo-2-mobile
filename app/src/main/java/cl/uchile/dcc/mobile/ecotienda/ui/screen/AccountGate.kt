@@ -21,6 +21,7 @@ fun AccountGate(
     onEnterApp: () -> Unit,
     onLogout: () -> Unit,
     onSignUp: () -> Unit,
+    onForgotPassword: () -> Unit = {},
     orders: List<ConfirmedOrder> = emptyList(),
     productsById: Map<String, Product> = emptyMap(),
     producers: List<Producer> = emptyList(),
@@ -77,7 +78,8 @@ fun AccountGate(
             authViewModel = authViewModel,
             onBack = {},
             onSuccess = onEnterApp,
-            onSignUp = onSignUp
+            onSignUp = onSignUp,
+            onForgotPassword = onForgotPassword,
         )
     }
 }

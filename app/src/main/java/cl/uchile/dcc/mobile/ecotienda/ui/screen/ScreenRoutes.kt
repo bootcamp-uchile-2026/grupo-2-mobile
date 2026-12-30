@@ -64,6 +64,7 @@ enum class ScreenRoutes(
     LOADING(showTopBar = false, showBottomBar = false, title = "Cargando", route = "LOADING", icon = Icons.Filled.Search, unselectedIcon = Icons.Outlined.Search),
     ONBOARDING(showTopBar = false, showBottomBar = false, title = "Bienvenida", route = "ONBOARDING", icon = Icons.Filled.EnergySavingsLeaf, unselectedIcon = Icons.Outlined.EnergySavingsLeaf),
     SIGNUP(showTopBar = false, showBottomBar = false, title = "Registro", route = "SIGNUP", icon = Icons.Filled.Person, unselectedIcon = Icons.Outlined.Person),
+    FORGOT_PASSWORD(showTopBar = false, showBottomBar = false, title = "Recuperar contraseña", route = "FORGOT_PASSWORD", icon = Icons.Filled.Person, unselectedIcon = Icons.Outlined.Person),
 
 
 }

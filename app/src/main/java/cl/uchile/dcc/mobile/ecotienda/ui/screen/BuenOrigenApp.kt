@@ -428,7 +428,11 @@ fun EcoTiendaApp(
                     articles = blogState.articles,
                     articlesLoading = blogState.isLoading,
                     articlesError = blogState.error,
-                    onOpenBlog = { navController.navigate(ScreenRoutes.BLOG.route) },
+                    onOpenBlog = {
+                        navController.navigate(ScreenRoutes.BLOG.route) {
+                            launchSingleTop = true
+                        }
+                    },
                     onOpenArticle = { articleId ->
                         blogViewModel.openArticle(articleId)
                         navController.navigate(ScreenRoutes.ARTICLE.route)
@@ -568,6 +572,7 @@ fun EcoTiendaApp(
                         }
                     },
                     onSignUp = { navController.navigate(ScreenRoutes.SIGNUP.route) },
+                    onForgotPassword = { navController.navigate(ScreenRoutes.FORGOT_PASSWORD.route) },
                     productsById = productsById,
                     producers = catalogProducers,
                     onReorder = { reorderOrder(it) },
@@ -601,6 +606,7 @@ fun EcoTiendaApp(
                     },
                     onLogout = {},
                     onSignUp = { navController.navigate(ScreenRoutes.SIGNUP.route) },
+                    onForgotPassword = { navController.navigate(ScreenRoutes.FORGOT_PASSWORD.route) },
                     productsById = productsById,
                     producers = catalogProducers,
                     onReorder = { reorderOrder(it) },
@@ -659,13 +665,28 @@ fun EcoTiendaApp(
                 )
             }
 
+            composable(ScreenRoutes.FORGOT_PASSWORD.route) {
+                ForgotPassword(
+                    initialEmail = authState.form.email,
+                    onBack = { navController.popBackStack() },
+                    onBackToLogin = {
+                        val returned = navController.popBackStack(
+                            ScreenRoutes.LOGIN.route,
+                            inclusive = false,
+                        )
+                        if (!returned) {
+                            navController.popBackStack()
+                        }
+                    },
+                )
+            }
+
             composable(ScreenRoutes.BLOG.route) {
                 BlogScreen(
                     modifier = Modifier.padding(innerPadding),
                     articles = blogState.articles,
                     isLoading = blogState.isLoading,
                     error = blogState.error,
-                    onBack = { navController.popBackStack() },
                     onOpenArticle = { articleId ->
                         blogViewModel.openArticle(articleId)
                         navController.navigate(ScreenRoutes.ARTICLE.route)
@@ -684,7 +705,6 @@ fun EcoTiendaApp(
             composable(ScreenRoutes.HUELLAVERDE.route) {
                 HuellaVerde(
                     modifier = Modifier.padding(innerPadding),
-                    onBack = { navController.popBackStack() }
                 )
             }
 
