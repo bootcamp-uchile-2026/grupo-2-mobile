@@ -2,6 +2,7 @@ package cl.uchile.dcc.mobile.ecotienda.ui.screen
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -49,6 +50,8 @@ import cl.uchile.dcc.mobile.ecotienda.data.database.Product
 import cl.uchile.dcc.mobile.ecotienda.data.network.dto.toConfirmedOrder
 import cl.uchile.dcc.mobile.ecotienda.data.repository.CartRepository
 import cl.uchile.dcc.mobile.ecotienda.ui.component.BottomNavigationBar
+import cl.uchile.dcc.mobile.ecotienda.ui.component.CartFeedbackNotification
+import cl.uchile.dcc.mobile.ecotienda.ui.component.CartFeedbackType
 import cl.uchile.dcc.mobile.ecotienda.ui.screenstates.ConfirmedOrder
 import cl.uchile.dcc.mobile.ecotienda.ui.component.FilterBottomSheet
 import cl.uchile.dcc.mobile.ecotienda.ui.component.NotificationIconButton
@@ -61,6 +64,8 @@ import cl.uchile.dcc.mobile.ecotienda.viewmodel.MainScreenViewModel
 import cl.uchile.dcc.mobile.ecotienda.viewmodel.ProducerDetailViewModel
 import cl.uchile.dcc.mobile.ecotienda.viewmodel.ProductDetailViewModel
 import cl.uchile.dcc.mobile.ecotienda.viewmodel.SearchViewModel
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -96,7 +101,19 @@ fun EcoTiendaApp(
     val searchUiState by searchViewModel.uiState.collectAsState()
 
     var showFilterSheet by remember { mutableStateOf(false) }
+    var isHomeProducerList by remember { mutableStateOf(false) }
+    var cartFeedback by remember { mutableStateOf<CartFeedbackType?>(null) }
+    var cartFeedbackJob by remember { mutableStateOf<Job?>(null) }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+
+    fun showCartFeedback(type: CartFeedbackType) {
+        cartFeedbackJob?.cancel()
+        cartFeedback = type
+        cartFeedbackJob = scope.launch {
+            delay(1_000)
+            cartFeedback = null
+        }
+    }
 
     fun addAndNotify(product: Product, quantity: Int, openCart: Boolean = false) {
         val result = cartViewModel.addToCart(product, quantity)
@@ -105,9 +122,18 @@ fun EcoTiendaApp(
             CartAddResult.AT_MAX, CartAddResult.LIMITED -> "Máximo 3 unidades"
             CartAddResult.ADDED -> "Añadido: ${product.productName}"
         }
+        when (result) {
+            CartAddResult.ADDED, CartAddResult.LIMITED -> showCartFeedback(CartFeedbackType.SUCCESS)
+            CartAddResult.NO_STOCK -> showCartFeedback(CartFeedbackType.ERROR)
+            CartAddResult.AT_MAX -> {
+                scope.launch { snackbarHostState.showSnackbar(message) }
+            }
+        }
+        /* Snackbar anterior para avisos de agregado y falta de stock:
         if (!(result == CartAddResult.ADDED && openCart)) {
             scope.launch { snackbarHostState.showSnackbar(message) }
         }
+        */
         if (openCart && result != CartAddResult.NO_STOCK) {
             navController.navigate(ScreenRoutes.CART.route)
         }
@@ -288,11 +314,12 @@ fun EcoTiendaApp(
         catalogProducers = container.producerRepository.getAllProducers()
     }
 
-    Scaffold(
+    Box(modifier = Modifier.fillMaxSize()) {
+        Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         topBar = {
-            if (currentScreen.showTopBar) {
+            if (currentScreen.showTopBar && !(currentRoute == ScreenRoutes.HOME.route && isHomeProducerList)) {
                 Surface(
                     color = MaterialTheme.colorScheme.background,
                     modifier = Modifier.fillMaxWidth()
@@ -354,6 +381,12 @@ fun EcoTiendaApp(
                                     launchSingleTop = true
                                 }
                             }
+                        } else if (route == ScreenRoutes.HUELLAVERDE.route) {
+                            navController.navigate(route) {
+                                popUpTo(ScreenRoutes.HOME.route) { inclusive = false }
+                                launchSingleTop = true
+                                restoreState = false
+                            }
                         } else {
                             navController.navigate(route) {
                                 popUpTo(ScreenRoutes.HOME.route) { saveState = true }
@@ -405,6 +438,7 @@ fun EcoTiendaApp(
                     favoriteIds = favoriteIds,
                     onToggleFavorite = { product -> toggleFavorite(product) },
                     recentProductIds = recentProductIds,
+                    onProducerListActiveChanged = { isHomeProducerList = it },
                 )
             }
             composable(ScreenRoutes.CATALOG.route) {
@@ -457,7 +491,14 @@ fun EcoTiendaApp(
                     ProducerPage(
                         producer = producer,
                         onBack = { navController.popBackStack() },
-                        modifier = Modifier.padding(innerPadding)
+                        modifier = Modifier.padding(innerPadding),
+                        products = catalogProducts,
+                        onProductClick = { product -> openProduct(product) },
+                        onAddToCart = { product -> addAndNotify(product, 1) },
+                        onSeeCatalog = { navController.navigate(ScreenRoutes.CATALOG.route) },
+                        cartProductIds = cartState.items.map { it.productId }.toSet(),
+                        favoriteIds = favoriteIds,
+                        onToggleFavorite = { product -> toggleFavorite(product) },
                     )
                 }
             }
@@ -666,6 +707,16 @@ fun EcoTiendaApp(
                     searchViewModel.updateFilter(newFilter)
                     showFilterSheet = false
                 }
+            )
+        }
+        }
+        cartFeedback?.let { feedback ->
+            CartFeedbackNotification(
+                type = feedback,
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .windowInsetsPadding(WindowInsets.statusBars)
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
             )
         }
     }

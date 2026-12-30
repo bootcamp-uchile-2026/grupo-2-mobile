@@ -34,14 +34,7 @@ fun AccountGate(
 ) {
     val authState by authViewModel.state.collectAsState()
     val hasSession = authState.isLoggedIn || authState.isGuest
-
-    val isRestrictedRole = authState.isLoggedIn && !authState.isGuest && (
-        authState.userRole?.let { 
-            it.contains("ADMIN", ignoreCase = true) || 
-            it.contains("PRODUCER", ignoreCase = true) || 
-            it.contains("PRODUCTOR", ignoreCase = true) 
-        } == true || authState.customerId == null
-    )
+    val isRestrictedRole = authState.isRestrictedRole
 
     // Selección de pantallas
     if (isRestrictedRole) {

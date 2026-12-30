@@ -51,6 +51,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -79,11 +80,16 @@ import cl.uchile.dcc.mobile.ecotienda.data.model.ArticleSummary
 import cl.uchile.dcc.mobile.ecotienda.ui.component.BlogPreviewSection
 import cl.uchile.dcc.mobile.ecotienda.ui.component.HomeSearchRow
 import cl.uchile.dcc.mobile.ecotienda.ui.component.ProducerEmprendedorCard
+import cl.uchile.dcc.mobile.ecotienda.ui.component.ProducerFilterBottomSheet
+import cl.uchile.dcc.mobile.ecotienda.ui.component.ProducerTopBar
+import cl.uchile.dcc.mobile.ecotienda.ui.component.producerCategoryMeta
+import cl.uchile.dcc.mobile.ecotienda.ui.component.producerCategoryOptions
 import cl.uchile.dcc.mobile.ecotienda.ui.component.sustainabilityTagColors
 import cl.uchile.dcc.mobile.ecotienda.ui.theme.CustomBrandTitleStyle
 import cl.uchile.dcc.mobile.ecotienda.ui.theme.forest400
 import cl.uchile.dcc.mobile.ecotienda.ui.theme.forest500
 import cl.uchile.dcc.mobile.ecotienda.ui.theme.sage100
+import cl.uchile.dcc.mobile.ecotienda.ui.theme.sage800
 import cl.uchile.dcc.mobile.ecotienda.ui.theme.success500
 import cl.uchile.dcc.mobile.ecotienda.utils.formatAsCurrency
 import cl.uchile.dcc.mobile.ecotienda.viewmodel.AuthViewModel
@@ -222,6 +228,7 @@ fun HomeEcoTienda(
     favoriteIds: Set<String> = emptySet(),
     onToggleFavorite: (Product) -> Unit = {},
     recentProductIds: List<String> = emptyList(),
+    onProducerListActiveChanged: (Boolean) -> Unit = {},
 ) {
     val ui by authViewModel.state.collectAsState()
     val searchUiState by searchViewModel.uiState.collectAsState()
@@ -251,9 +258,12 @@ fun HomeEcoTienda(
             (searchUiState.query.isNotBlank() || searchUiState.filter.isActive)
     val isCategoriesGrid = !isSearching && !isCategoryBrowse &&
             selectedTabIndex == 1 && selectedCategoryName == null
+    val isProducerList = !isSearching && !isCategoryBrowse && selectedTabIndex == 2
     val homeScroll = rememberScrollState()
-    BackHandler(enabled = isCategoryBrowse) {
-        if (selectedCategoryItem != null) {
+    BackHandler(enabled = isCategoryBrowse || isProducerList) {
+        if (isProducerList) {
+            selectedTabIndex = 0
+        } else if (selectedCategoryItem != null) {
             selectedCategoryName = null
             selectedTabIndex = 1
         } else {
@@ -266,6 +276,13 @@ fun HomeEcoTienda(
         }
     }
 
+    LaunchedEffect(isProducerList) {
+        onProducerListActiveChanged(isProducerList)
+    }
+    DisposableEffect(Unit) {
+        onDispose { onProducerListActiveChanged(false) }
+    }
+
     LaunchedEffect(selectedTabIndex, isSearching, categoryBrowseItem?.searchKeyword) {
         homeScroll.scrollTo(0)
     }
@@ -273,9 +290,22 @@ fun HomeEcoTienda(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .then(if (isCategoriesGrid) Modifier else Modifier.verticalScroll(homeScroll))
+            .then(
+                if (isCategoriesGrid || isProducerList) Modifier
+                else Modifier.verticalScroll(homeScroll)
+            )
     ) {
-        if (categoryBrowseItem != null) {
+        if (isProducerList) {
+            EmprendedoresTabContent(
+                producers = producers,
+                products = productos,
+                onBack = { selectedTabIndex = 0 },
+                onProducerClick = onProducerClick,
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth(),
+            )
+        } else if (categoryBrowseItem != null) {
             val subcategories = listOf("Todo") +
                     (categorySubcategories[categoryBrowseItem.searchKeyword] ?: emptyList())
             val selectedSubcategory = if (isFilterCategoryBrowse) {
@@ -431,10 +461,7 @@ fun HomeEcoTienda(
                             .fillMaxWidth(),
                     )
 
-                    2 -> EmprendedoresTabContent(
-                        producers = producers,
-                        onProducerClick = onProducerClick
-                    )
+                    2 -> Unit
 
                     3 -> BlogPreviewSection(
                         articles = articles,
@@ -1010,40 +1037,134 @@ private fun ParaTiTabContent(
 @Composable
 private fun EmprendedoresTabContent(
     producers: List<Producer>,
-    onProducerClick: (Producer) -> Unit
+    products: List<Product>,
+    onBack: () -> Unit,
+    onProducerClick: (Producer) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    Column(
-        modifier = Modifier
-            .padding(horizontal = 16.dp, vertical = 20.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Text(
-            text = "Nuestros Productores",
-            style = CustomBrandTitleStyle.copy(
-                fontSize = 32.sp,
-                textAlign = TextAlign.Center
-            ),
-            color = MaterialTheme.colorScheme.onSurface
-        )
+    var selectedCategory by remember { mutableStateOf("Todas") }
+    var showFilterSheet by remember { mutableStateOf(false) }
 
-        Spacer(modifier = Modifier.height(4.dp))
-
-        Text(
-            text = "Conoce a quiénes están detrás de Buen Origen",
-            style = MaterialTheme.typography.bodyMedium.copy(
-                textAlign = TextAlign.Center
-            ),
-            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f)
-        )
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        producers.forEach { producer ->
-            ProducerEmprendedorCard(
-                producer = producer,
-                onClick = { onProducerClick(producer) }
-            )
+    val producersWithMeta = remember(producers, products) {
+        producers.map { producer ->
+            producer to producerCategoryMeta(producer, products)
         }
+    }
+
+    val filteredProducers = remember(producersWithMeta, selectedCategory) {
+        if (selectedCategory == "Todas") {
+            producersWithMeta
+        } else {
+            producersWithMeta.filter { (_, meta) ->
+                meta.label.equals(selectedCategory, ignoreCase = true)
+            }
+        }
+    }
+
+    Column(modifier = modifier) {
+        ProducerTopBar(onBack = onBack)
+
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp)
+                .padding(top = 8.dp, bottom = 24.dp),
+            horizontalAlignment = Alignment.Start,
+        ) {
+            Text(
+                text = "Nuestros Productores",
+                style = MaterialTheme.typography.headlineLarge,
+                color = forest500,
+            )
+
+            Spacer(modifier = Modifier.height(6.dp))
+
+            Text(
+                text = "Conoce a las personas detrás de nuestros productos.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            Surface(
+                onClick = { showFilterSheet = true },
+                shape = CircleShape,
+                color = sage100,
+                border = BorderStroke(1.dp, sage800.copy(alpha = 0.7f)),
+                modifier = Modifier.shadow(
+                    elevation = 3.dp,
+                    shape = CircleShape,
+                    clip = false,
+                    ambientColor = Color.Black.copy(alpha = 0.2f),
+                    spotColor = Color.Black.copy(alpha = 0.2f),
+                ),
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Icon(
+                        painter = painterResource(id = R.drawable.filter),
+                        contentDescription = null,
+                        tint = sage800,
+                        modifier = Modifier.size(16.dp),
+                    )
+                    Text(
+                        text = if (selectedCategory == "Todas") "Filtrar" else selectedCategory,
+                        style = MaterialTheme.typography.labelLarge.copy(
+                            fontWeight = FontWeight.Medium,
+                        ),
+                        color = sage800,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(20.dp))
+
+            if (filteredProducers.isEmpty()) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 32.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = "No hay productores en esta categoría todavía.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+            } else {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    filteredProducers.forEach { (producer, meta) ->
+                        ProducerEmprendedorCard(
+                            producer = producer,
+                            onClick = { onProducerClick(producer) },
+                            categoryMeta = meta,
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    if (showFilterSheet) {
+        ProducerFilterBottomSheet(
+            selectedCategory = selectedCategory,
+            categories = producerCategoryOptions,
+            onSelectCategory = { selectedCategory = it },
+            onDismiss = { showFilterSheet = false },
+        )
     }
 }
 

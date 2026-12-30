@@ -73,8 +73,8 @@ private val bottomDestinations = listOf(
     BottomDestination(
         "Perfil",
         ScreenRoutes.ACCOUNT.route,
-        icon = Icons.Outlined.Person,
-        selectedIcon = Icons.Filled.Person,
+        iconRes = R.drawable.user,
+        selectedIconRes = R.drawable.user_filled,
     ),
 )
 @Composable

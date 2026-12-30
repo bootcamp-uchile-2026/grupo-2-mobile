@@ -1,242 +1,437 @@
 package cl.uchile.dcc.mobile.ecotienda.ui.screen
 
+import android.content.Intent
+import android.net.Uri
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Star
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material.icons.automirrored.outlined.MenuBook
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.outlined.Language
+import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import cl.uchile.dcc.mobile.ecotienda.R
 import cl.uchile.dcc.mobile.ecotienda.data.database.Producer
-import coil3.compose.AsyncImage
+import cl.uchile.dcc.mobile.ecotienda.data.database.Product
+import cl.uchile.dcc.mobile.ecotienda.ui.component.ProducerBannerImage
+import cl.uchile.dcc.mobile.ecotienda.ui.component.ProducerTopBar
+import cl.uchile.dcc.mobile.ecotienda.ui.component.producerCategoryMeta
+import cl.uchile.dcc.mobile.ecotienda.ui.theme.forest500
+import cl.uchile.dcc.mobile.ecotienda.ui.theme.sage100
+import cl.uchile.dcc.mobile.ecotienda.ui.theme.sage600
+import cl.uchile.dcc.mobile.ecotienda.ui.theme.sage800
 
-// Página de detalle de emprendedor (cambio de nombre)
-// Navegación: Home -> Nosotros -> Emprendedor
-// Backsatck agregado
 @Composable
 fun ProducerPage(
     producer: Producer,
     onBack: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    products: List<Product> = emptyList(),
+    onProductClick: (Product) -> Unit = {},
+    onAddToCart: (Product) -> Unit = {},
+    onSeeCatalog: () -> Unit = {},
+    cartProductIds: Set<String> = emptySet(),
+    favoriteIds: Set<String> = emptySet(),
+    onToggleFavorite: (Product) -> Unit = {},
 ) {
-    // Scroll vertical
+    val context = LocalContext.current
     val scrollState = rememberScrollState()
-
-    // Cambio de vista para el empendedor
-    var selectedTab by remember { mutableIntStateOf(0) } // Historia by default
-
-    val tabs = listOf("Historia", "Metodología", "Valoraciones")
+    val categoryMeta = remember(producer, products) { producerCategoryMeta(producer, products) }
+    val producerProducts = remember(producer.id, products) {
+        products.filter { it.producerID == producer.id }
+    }
+    val storyText = producer.history.ifBlank {
+        producer.description.ifBlank {
+            "${producer.name} es un emprendimiento local comprometido con prácticas responsables y productos sustentables."
+        }
+    }
 
     Column(
         modifier = modifier
             .fillMaxSize()
-            .verticalScroll(scrollState)
-            .padding(16.dp)
+            .background(MaterialTheme.colorScheme.background),
     ) {
-        // Navegación
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver", tint = MaterialTheme.colorScheme.secondary)
-            }
-            Text(
-                text = "Perfil del Emprendedor",
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.primary
-            )
-        }
+        ProducerTopBar(onBack = onBack)
 
-        Spacer(modifier = Modifier.height(8.dp))
-
-        // Imagen tentativa de emprendedor
-        Box(
+        Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .height(250.dp)
-                .clip(RoundedCornerShape(8.dp))
-                .background(Color(0xFFF0F0F0))
+                .weight(1f)
+                .verticalScroll(scrollState)
+                .padding(horizontal = 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            AsyncImage(
-                model = producer.imageUrl,
-                contentDescription = producer.name,
-                modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.Crop
+            Spacer(modifier = Modifier.height(6.dp))
+
+            Text(
+                text = producer.name,
+                style = MaterialTheme.typography.headlineLarge,
+                color = forest500,
+                textAlign = TextAlign.Center,
             )
-            
-            // Lugar de donde proviene el emprendedor
-            Surface(
+
+            Spacer(modifier = Modifier.height(2.dp))
+
+            Text(
+                text = categoryMeta.label,
+                style = MaterialTheme.typography.labelLarge.copy(
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 14.sp,
+                ),
+                color = sage600,
+                textAlign = TextAlign.Center,
+            )
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            ProducerBannerImage(
+                imageUrl = producer.imageUrl,
+                contentDescription = producer.name,
+                categoryMeta = categoryMeta,
                 modifier = Modifier
-                    .padding(12.dp)
-                    .align(Alignment.BottomStart),
-                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.9f),
-                shape = RoundedCornerShape(4.dp)
-            ) {
+                    .fillMaxWidth()
+                    .height(230.dp)
+                    .clip(RoundedCornerShape(16.dp)),
+            )
+
+            if (producer.location.isNotBlank()) {
+                Spacer(modifier = Modifier.height(14.dp))
                 Text(
                     text = producer.location,
-                    color = Color.White,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                    style = MaterialTheme.typography.labelMedium
+                    style = MaterialTheme.typography.titleSmall.copy(
+                        fontWeight = FontWeight.SemiBold,
+                    ),
+                    color = forest500,
+                    textAlign = TextAlign.Center,
                 )
             }
-        }
 
-        Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.height(12.dp))
 
-        // Información de nuestro emprendedor
-        Text(
-            text = producer.name.uppercase(),
-            style = MaterialTheme.typography.headlineMedium,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onBackground
-        )
-        Text(
-            text = producer.description,
-            style = MaterialTheme.typography.headlineSmall,
-            color = MaterialTheme.colorScheme.primary,
-            fontWeight = FontWeight.SemiBold
-        )
+            Text(
+                text = storyText,
+                style = MaterialTheme.typography.bodySmall.copy(
+                    fontSize = 13.sp,
+                    lineHeight = 20.sp,
+                ),
+                color = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.fillMaxWidth(),
+            )
 
-        Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(22.dp))
 
-        // Sección tentatilla de Huella Verde de emprendedor
-//        Text(
-//            text = "HUELLA VERDE DEL PRODUCTOR",
-//            style = MaterialTheme.typography.titleMedium,
-//            fontWeight = FontWeight.Bold
-//        )
-//        Spacer(modifier = Modifier.height(8.dp))
-//        Box(
-//            modifier = Modifier
-//                .fillMaxWidth()
-//                .height(24.dp)
-//                .clip(RoundedCornerShape(4.dp))
-//                .background(Mint)
-//        ) {
-//            Box(
-//                modifier = Modifier
-//                    .fillMaxWidth(0.85f) // Static sustainability score for producers
-//                    .fillMaxHeight()
-//                    .background(Sage)
-//            )
-//        }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.Top,
+            ) {
+                ProducerValueItem(
+                    iconRes = R.drawable.leaf_filled,
+                    label = "Producción\nsustentable",
+                    modifier = Modifier.weight(1f),
+                )
+                ProducerValueItem(
+                    iconRes = R.drawable.plant_cat_huertoyjardin,
+                    label = "Cuidado del\nmedioambiente",
+                    modifier = Modifier.weight(1f),
+                )
+                ProducerValueItem(
+                    iconRes = R.drawable.heart_filled,
+                    label = "Producción\nResponsable",
+                    modifier = Modifier.weight(1f),
+                )
+            }
 
-        Spacer(modifier = Modifier.height(40.dp))
+            Spacer(modifier = Modifier.height(26.dp))
 
-        // Navegación por tab
-        TabRow(
-            selectedTabIndex = selectedTab,
-            containerColor = Color.Transparent,
-            contentColor = MaterialTheme.colorScheme.secondaryContainer,
-            divider = {}
-        ) {
-            tabs.forEachIndexed { index, title ->
-                Tab(
-                    selected = selectedTab == index,
-                    onClick = { selectedTab = index },
-                    text = {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(
+                        text = "Productos destacados",
+                        style = MaterialTheme.typography.titleLarge,
+                        color = forest500,
+                    )
+                    Row(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable(onClick = onSeeCatalog)
+                            .padding(horizontal = 6.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Outlined.MenuBook,
+                            contentDescription = null,
+                            tint = forest500,
+                            modifier = Modifier.size(16.dp),
+                        )
                         Text(
-                            text = title,
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = if (selectedTab == index) FontWeight.Bold else FontWeight.Normal,
-                            color = if (selectedTab == index) MaterialTheme.colorScheme.primary else Color.Gray
+                            text = "Ver catálogo",
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                fontWeight = FontWeight.SemiBold,
+                            ),
+                            color = forest500,
                         )
                     }
+                }
+                Spacer(modifier = Modifier.height(6.dp))
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            if (producerProducts.isEmpty()) {
+                Text(
+                    text = "Pronto agregaremos productos destacados de este productor.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 12.dp),
                 )
+            } else {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
+                    producerProducts.take(4).chunked(2).forEach { rowProducts ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(IntrinsicSize.Max),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            rowProducts.forEach { product ->
+                                ProductCompactCard(
+                                    product = product,
+                                    onProductClick = { onProductClick(product) },
+                                    onAgregarClick = { onAddToCart(product) },
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .fillMaxHeight(),
+                                    inCart = cartProductIds.contains(product.id),
+                                    isFavorite = favoriteIds.contains(product.id),
+                                    onFavoriteClick = { onToggleFavorite(product) },
+                                )
+                            }
+                            if (rowProducts.size == 1) {
+                                Spacer(modifier = Modifier.weight(1f))
+                            }
+                        }
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(28.dp))
+
+            Text(
+                text = "Conoce más sobre este productor",
+                style = MaterialTheme.typography.headlineMedium,
+                color = forest500,
+                modifier = Modifier.fillMaxWidth(),
+            )
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(185.dp)
+                    .clip(RoundedCornerShape(16.dp)),
+                contentAlignment = Alignment.Center,
+            ) {
+                ProducerBannerImage(
+                    imageUrl = producer.imageUrl,
+                    contentDescription = "Video de ${producer.name}",
+                    categoryMeta = categoryMeta,
+                    modifier = Modifier.fillMaxSize(),
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(Color.Black.copy(alpha = 0.22f)),
+                )
+                Surface(
+                    onClick = { },
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.primary,
+                    shadowElevation = 4.dp,
+                    modifier = Modifier.size(52.dp),
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Filled.PlayArrow,
+                            contentDescription = "Reproducir video",
+                            tint = Color.White,
+                            modifier = Modifier.size(30.dp),
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            Text(
+                text = "“En este video les cuento cómo llevo a cabo mi producción en ${producer.name}, compartiendo parte de mi proceso de trabajo y cómo busco desarrollar una producción responsable y en armonía con la naturaleza.”",
+                style = MaterialTheme.typography.bodySmall.copy(
+                    fontSize = 13.sp,
+                    lineHeight = 20.sp,
+                ),
+                color = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.fillMaxWidth(),
+            )
+
+            Spacer(modifier = Modifier.height(22.dp))
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            Spacer(modifier = Modifier.height(16.dp))
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 24.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text(
+                    text = "Redes Sociales",
+                    style = MaterialTheme.typography.titleSmall.copy(
+                        fontWeight = FontWeight.SemiBold,
+                    ),
+                    color = forest500,
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    ProducerSocialCircle(
+                        onClick = {
+                            val url = producer.location
+                            if (url.startsWith("http")) {
+                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                            }
+                        },
+                        content = {
+                            Icon(
+                                imageVector = Icons.Outlined.Language,
+                                contentDescription = "Sitio web",
+                                tint = sage800,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        },
+                    )
+                    ProducerSocialCircle(
+                        onClick = {
+                            val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                                type = "text/plain"
+                                putExtra(
+                                    Intent.EXTRA_TEXT,
+                                    "Conoce a ${producer.name} en Buen Origen: ${producer.description}",
+                                )
+                            }
+                            context.startActivity(Intent.createChooser(sendIntent, producer.name))
+                        },
+                        content = {
+                            Icon(
+                                imageVector = Icons.Outlined.Share,
+                                contentDescription = "Compartir productor",
+                                tint = sage800,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        },
+                    )
+                }
             }
         }
-
-        HorizontalDivider(color = Color.LightGray.copy(alpha = 0.5f))
-
-        Spacer(modifier = Modifier.height(24.dp))
-
-        // Contenido de loas tab
-        when (selectedTab) {
-            0 -> { // Historia
-                Text(
-                    text = producer.history,
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onBackground,
-                    lineHeight = 24.sp
-                )
-            }
-            2 -> { // Valoraciones?
-                ProducerRatingSection()
-            }
-            else -> {
-                Text(
-                    text = "Información sobre ${tabs[selectedTab]} próximamente.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = Color.Gray,
-                    modifier = Modifier.padding(vertical = 16.dp)
-                )
-            }
-        }
-        
-        Spacer(modifier = Modifier.height(32.dp))
     }
 }
 
 @Composable
-fun ProducerRatingSection() {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.Top
+private fun ProducerValueItem(
+    @DrawableRes iconRes: Int,
+    label: String,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier.padding(horizontal = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.padding(end = 24.dp)
-        ) {
-            Text(text = "4.8", style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-            Row {
-                repeat(5) { Icon(Icons.Default.Star, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp)) }
-            }
-            Text(text = "Confianza del productor", style = MaterialTheme.typography.labelSmall, color = Color.Gray)
-        }
-
-        Column(modifier = Modifier.weight(1f)) {
-            ProducerReviewItem()
-            Spacer(modifier = Modifier.height(20.dp))
-            ProducerReviewItem()
-        }
+        Icon(
+            painter = painterResource(id = iconRes),
+            contentDescription = null,
+            tint = forest500,
+            modifier = Modifier.size(26.dp),
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall.copy(
+                fontSize = 11.sp,
+                lineHeight = 14.sp,
+                fontWeight = FontWeight.Medium,
+            ),
+            color = forest500,
+            textAlign = TextAlign.Center,
+        )
     }
 }
 
 @Composable
-fun ProducerReviewItem() {
-    Row(verticalAlignment = Alignment.Top) {
-        Box(
-            modifier = Modifier
-                .size(36.dp)
-                .clip(CircleShape)
-                .background(Color.LightGray.copy(alpha = 0.5f)),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(Icons.Default.Person, contentDescription = null, modifier = Modifier.size(24.dp), tint = Color.Gray)
-        }
-        Spacer(modifier = Modifier.width(12.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Box(modifier = Modifier.fillMaxWidth().height(8.dp).background(Color(0xFFE0E0E0)))
-            Spacer(modifier = Modifier.height(4.dp))
-            Box(modifier = Modifier.fillMaxWidth(0.85f).height(8.dp).background(Color(0xFFE0E0E0)))
-        }
-        Spacer(modifier = Modifier.width(8.dp))
-        Row {
-            repeat(5) { Icon(Icons.Default.Star, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(12.dp)) }
+private fun ProducerSocialCircle(
+    onClick: () -> Unit,
+    content: @Composable () -> Unit,
+) {
+    Surface(
+        onClick = onClick,
+        shape = CircleShape,
+        color = sage100,
+        border = BorderStroke(1.dp, sage800.copy(alpha = 0.7f)),
+        modifier = Modifier
+            .size(42.dp)
+            .shadow(
+                elevation = 3.dp,
+                shape = CircleShape,
+                clip = false,
+                ambientColor = Color.Black.copy(alpha = 0.2f),
+                spotColor = Color.Black.copy(alpha = 0.2f),
+            ),
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            content()
         }
     }
 }

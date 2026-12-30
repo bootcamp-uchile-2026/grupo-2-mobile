@@ -29,7 +29,9 @@ import androidx.compose.material.icons.outlined.CardGiftcard
 import androidx.compose.material.icons.outlined.EnergySavingsLeaf
 import androidx.compose.material.icons.outlined.HelpOutline
 import androidx.compose.material.icons.outlined.Notifications
-import androidx.compose.material.icons.outlined.Person
+import androidx.annotation.DrawableRes
+import androidx.compose.ui.res.painterResource
+import cl.uchile.dcc.mobile.ecotienda.R
 import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.ShoppingBag
@@ -173,7 +175,7 @@ private fun ProfileHome(
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Icon(
-                    imageVector = Icons.Outlined.Person,
+                    painter = painterResource(id = R.drawable.user),
                     contentDescription = "Foto de perfil",
                     tint = MaterialTheme.colorScheme.secondary,
                     modifier = Modifier.size(48.dp),
@@ -259,7 +261,7 @@ private fun ProfileHome(
         Spacer(Modifier.height(22.dp))
         ProfileRow("Mensajes", Icons.Outlined.Email) { onOpen(ProfileSection.MESSAGES) }
         ProfileRow("Notificaciones y Ofertas", Icons.Outlined.Notifications) { onOpen(ProfileSection.NOTIFICATIONS) }
-        ProfileRow("Perfil", Icons.Outlined.Person) { onOpen(ProfileSection.PROFILE) }
+        ProfileRow("Perfil", R.drawable.user) { onOpen(ProfileSection.PROFILE) }
         ProfileRow("Configuración de la aplicación", Icons.Outlined.Settings) { onOpen(ProfileSection.SETTINGS) }
         ProfileRow("Ayuda", Icons.Outlined.HelpOutline) { onOpen(ProfileSection.HELP) }
         Spacer(Modifier.height(12.dp))
@@ -326,6 +328,46 @@ private fun ProfileRow(
         ) {
             Icon(
                 imageVector = icon,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.secondary,
+                modifier = Modifier
+                    .padding(start = 22.dp, end = 8.dp)
+                    .size(18.dp),
+            )
+            Text(
+                text = label,
+                modifier = Modifier.weight(1f),
+                color = MaterialTheme.colorScheme.secondary,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.SemiBold,
+            )
+            Icon(
+                imageVector = Icons.Filled.ChevronRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.secondary,
+                modifier = Modifier.padding(end = 18.dp),
+            )
+        }
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+    }
+}
+
+@Composable
+private fun ProfileRow(
+    label: String,
+    @DrawableRes iconRes: Int,
+    onClick: () -> Unit,
+) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onClick)
+                .padding(vertical = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                painter = painterResource(id = iconRes),
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.secondary,
                 modifier = Modifier

@@ -46,7 +46,7 @@ fun ProducerDto.toEntity(): Producer = Producer(
     id = id.toString(),
     name = businessName,
     description = description.orEmpty(),
-    imageUrl = ApiRepository.fileContentUrl(logoFileId),
+    imageUrl = ApiRepository.fileContentUrl(bannerFileId ?: logoFileId),
     location = location.orEmpty(),
     history = "",
 )
